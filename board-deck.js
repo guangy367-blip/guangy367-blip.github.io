@@ -1,9 +1,9 @@
 (() => {
   const selections = [
-    {id:"hearth-story", title:"一席炉火", page:5, tone:"#481f1c", mark:"#ec9475", position:"67% 50%", prompt:"跟着「趁热跑」穿过散台，认识守着这炉炭火的六只琉璃兽。"},
-    {id:"gripping-system", title:"抓取系统", page:5, tone:"#1f2847", mark:"#a8b8ff", position:"62% 45%", prompt:"从一只握紧的手开始，看同一个动作怎样铺满整面展墙。"},
-    {id:"elephant", title:"盲人摸象", page:1, tone:"#42423b", mark:"#d5c4a9", position:"50% 2%", prompt:"象耳、象鼻和四条腿，闭上眼睛，你还能把它们拼回去吗？"},
-    {id:"herd-motion", title:"群行", page:5, tone:"#313b27", mark:"#c6d792", position:"52% 56%", prompt:"跟着桌历上的羊群走过草坡，看它们在下一页排成什么队形。"}
+    {id:"hearth-story", title:"一席炉火", page:5, position:"67% 50%", prompt:"跟着「趁热跑」穿过散台，认识守着这炉炭火的六只琉璃兽。"},
+    {id:"gripping-system", title:"抓取系统", page:5, position:"62% 45%", prompt:"从一只握紧的手开始，看同一个动作怎样铺满整面展墙。"},
+    {id:"elephant", title:"盲人摸象", page:1, position:"50% 2%", prompt:"象耳、象鼻和四条腿，闭上眼睛，你还能把它们拼回去吗？"},
+    {id:"herd-motion", title:"群行", page:5, position:"52% 56%", prompt:"跟着桌历上的羊群走过草坡，看它们在下一页排成什么队形。"}
   ];
 
   function element(tag, cls, text) {
@@ -27,6 +27,10 @@
     const stage = element("div","bd-stage");
     const intro = element("div","bd-intro");
     const meta = element("p","bd-meta");
+    const counter = element("span","bd-count");
+    counter.setAttribute("aria-hidden","true");
+    const category = element("span");
+    meta.append(counter,category);
     const title = element("h2","bd-title");
     const prompt = element("p","bd-prompt");
     const open = element("a","bd-open");
@@ -65,7 +69,6 @@
       sheet.dataset.slot = String(i);
       sheet.style.setProperty("--bd-crop",work.position);
       const print = element("span","bd-print");
-      print.style.backgroundColor = work.tone;
       const thumbnail = element("img","bd-thumb");
       thumbnail.alt = work.title + " · " + work.sample.title;
       thumbnail.draggable = false;
@@ -101,7 +104,6 @@
       sheets.push(sheet);
       const pick = element("button","bd-pick",work.title);
       pick.type = "button";
-      pick.style.setProperty("--bd-pick",work.mark);
       pick.addEventListener("click",() => show(i));
       picks.append(pick);
       buttons.push(pick);
@@ -112,9 +114,8 @@
       current = (index + works.length) % works.length;
       const work = works[current];
       refine[current]();
-      desk.style.setProperty("--bd-tone",work.tone);
-      desk.style.setProperty("--bd-mark",work.mark);
-      meta.textContent = work.project.category;
+      counter.textContent = String(current + 1).padStart(2,"0") + " / " + String(works.length).padStart(2,"0");
+      category.textContent = work.project.category;
       title.textContent = work.title;
       prompt.textContent = work.prompt;
       open.href = "#" + work.id;
