@@ -6,7 +6,7 @@
     {tab:"KHS 海豹",year:"2025.09",category:"赛事吉祥物",title:"KHS 游泳海豹",client:"KHS 中外青少年游泳赛事",description:"两只斑点海豹戴上泳镜、抬起脚蹼，用同一个起步动作呼应青少年游泳赛。湖蓝与玫粉区分两款角色。",output:"蓝、粉两款赛事吉祥物角色设计",theme:"pool"},
     {tab:"玉漱",year:"2026.09",category:"品牌 IP 提案",title:"玉漱 · 冠灵",client:"玉漱 IP 形象设计",description:"为品牌探索十套角色方向。「冠灵」选取不同时期的冠饰与衣纹，以统一的比例和轮廓，把汉、宋、明的造型串成系列。",output:"十套创意提案，图示为「冠灵」系列节选",theme:"porcelain"},
     {tab:"捏捏乐",year:"2026.09",category:"解压玩具",title:"生肖捏捏乐",client:"十二生肖系列产品设计",description:"把十二生肖收进圆润的掌心体量。牛角、兔耳与猴尾保留各自的辨识度，短绒质感和收拢的轮廓让它们像在掌心里打盹。",output:"十二款生肖解压玩具造型设计",theme:"squeeze"},
-    {tab:"琉璃兽",year:"2026.10",category:"餐饮品牌 IP",title:"琉璃兽 · 九尾狐",client:"南京琉璃兽餐饮管理有限责任公司",description:"九条尾巴向身前聚拢，围住圆润的狐身。粉色耳尖与尾尖呼应，为烧肉品牌的山海灵兽增添一点亲近感。",output:"《一炉六瑞》系列中的「九尾狐 · 分味」角色设定",theme:"hearth"}
+    {tab:"琉璃兽",year:"2026",category:"餐饮品牌 IP",title:"一席炉火",client:"南京琉璃兽餐饮管理有限责任公司",description:"我把烤肉店里的一顿饭写成六个角色的故事。趁热跑把火送到桌边，揣火团陪客人等位，雾靛领座替人拉开窗边的椅子。",output:"六款角色的故事、造型三视图与门店场景",theme:"hearth"}
   ];
   const img=(file,alt,cls="")=>`<img class="${cls}" data-file="media/commission-${file}.webp" alt="${alt}" decoding="async" draggable="false">`;
   const willow=`<div class="cm-art cm-willow"><i class="cm-ring" aria-hidden="true"></i><span class="cm-glyphs" aria-hidden="true">柳　燕</span>
@@ -30,10 +30,49 @@
     <div class="cm-pager" role="group" aria-label="切换生肖组合">
       ${pairs.map(([left,right],i)=>`<button type="button" aria-pressed="${i===0}" aria-label="展示${left[1]}与${right[1]}" data-pair="${i}"></button>`).join("")}
     </div></div>`;
-  const hearth = `<div class="cm-art cm-hearth"><figure class="cm-front-card cm-fox-card"><div class="cm-artwork">
-    <i class="cm-fox-sun" aria-hidden="true"></i><i class="cm-fox-ridge" aria-hidden="true"></i><i class="cm-fox-ground" aria-hidden="true"></i>
-    ${img("liuli-fox-cut","九尾狐正面，粉色耳尖与九条尾巴围绕乳白色狐身")}
-  </div></figure></div>`;
+  const storyPages = [
+    {page:"01",label:"封面",alt:"《一席炉火》封面，红鬃蓝蹄的趁热跑托起一簇火"},
+    {page:"03",label:"造型",alt:"趁热跑的正面、侧面和背面造型"},
+    {page:"13",label:"等位",alt:"揣火团抱着软火苗，在窗边给客人留了半张长椅"},
+    {page:"25",label:"领座",alt:"雾靛领座伸手指向窗边的空桌"}
+  ];
+  const pageSource = page => "boards/hearth-story/"+page+".webp";
+  const hearth = `<div class="cm-art cm-book">
+    <figure class="cm-proof"><img alt="${storyPages[0].alt}" data-file="${pageSource("01")}" width="960" height="540" decoding="async" draggable="false"></figure>
+    <div class="cm-book-bar"><div class="cm-book-pages" role="group" aria-label="故事集选页">
+      ${storyPages.map(({page,label},i)=>`<button type="button" aria-pressed="${i===0}" aria-label="选读第${Number(page)}页，${label}">${label}</button>`).join("")}
+    </div><span class="cm-book-folio" aria-live="polite" aria-atomic="true">01 / 26</span></div>
+  </div>`;
+  function wireBook(art,reduced) {
+    const image = art.querySelector("img");
+    const folio = art.querySelector(".cm-book-folio");
+    const buttons = [...art.querySelectorAll(".cm-book-pages button")];
+    let request = 0;
+    buttons.forEach((button,index)=>button.addEventListener("click",async()=>{
+      const ticket = ++request;
+      if(button.getAttribute("aria-pressed")==="true"){
+        folio.textContent = storyPages[index].page+" / 26";
+        return;
+      }
+      const {page,alt}=storyPages[index];
+      const next=new Image();
+      next.src=pageSource(page);
+      try{await next.decode()}catch{
+        if(ticket===request)folio.textContent="载入失败，请重试";
+        return;
+      }
+      if(ticket!==request)return;
+      image.src=next.src;
+      image.removeAttribute("data-file");
+      image.alt=alt;
+      buttons.forEach((item,i)=>item.setAttribute("aria-pressed",String(i===index)));
+      folio.textContent=page+" / 26";
+      if(!reduced.matches&&image.animate){
+        image.getAnimations().forEach(animation=>animation.cancel());
+        image.animate([{opacity:.5},{opacity:1}],{duration:240,easing:"ease-out"});
+      }
+    }));
+  }
   function wirePairs(host) {
     const stage=host.querySelector(".cm-squeeze");
     const buttons=[...stage.querySelectorAll("[data-pair]")];
@@ -55,9 +94,10 @@
       stage.closest(".cm-panel").querySelector(".cm-response").textContent="轻捏"+pairs[i].map(p=>p[1]).join("或")+"，看看手感。";
     }));
   }
-  const cues=["点选柳、燕，看角色设定。","点海豹，让它跃入泳道。","点选一张冠饰原稿。","轻捏生肖，松手回弹。","点九尾狐，切换炉光。"];
+  const cues=["点选柳、燕，看角色设定。","点海豹，让它跃入泳道。","点选一张冠饰原稿。","轻捏生肖，松手回弹。"];
   function wireArt(panel,reduced) {
     const art=panel.querySelector(".cm-art"),response=panel.querySelector(".cm-response"),theme=panel.dataset.theme;
+    if(theme==="hearth"){wireBook(art,reduced);return}
     const frames=(node,keys,options)=>{if(!reduced.matches&&node.animate){node.getAnimations().forEach(a=>a.cancel());node.animate(keys,options)}};
     const sheets=Array.from(art.querySelectorAll(theme==="willow"?".cm-character":theme==="porcelain"?".cm-prints figure":".cm-artwork"));
     sheets.forEach((sheet,i)=>{
@@ -65,10 +105,10 @@
       const btn=theme==="willow"?sheet:document.createElement("button");
       if(btn!==sheet){
         btn.type="button";btn.className="cm-activate";
-        const label=theme==="pool"?["湖蓝海豹起跳","玫粉海豹起跳"][i]:theme==="porcelain"?"查看"+["汉","宋","明"][i]+"代冠灵原稿":theme==="squeeze"?"轻捏生肖"+pairs[0][i][1]:"切换九尾狐炉光";
+        const label=theme==="pool"?["湖蓝海豹起跳","玫粉海豹起跳"][i]:theme==="porcelain"?"查看"+["汉","宋","明"][i]+"代冠灵原稿":"轻捏生肖"+pairs[0][i][1];
         btn.setAttribute("aria-label",label);sheet.append(btn);
       }
-      if(theme==="hearth"||theme==="porcelain"||theme==="willow")btn.setAttribute("aria-pressed","false");
+      if(theme==="porcelain"||theme==="willow")btn.setAttribute("aria-pressed","false");
       btn.addEventListener("click",()=>{
         const options={duration:540,easing:"cubic-bezier(.24,.69,.23,1)"};
         if(theme==="willow"||theme==="porcelain"){
@@ -88,9 +128,6 @@
           sheets.forEach(s=>s.classList.toggle("cm-imprint",s===sheet));
           frames(im,[{transform:"translateY(0) scaleY(1)"},{transform:"translateY(1.5%) scaleY(.77)",offset:.28},{transform:"translateY(-2%) scaleY(1)",offset:.58},{transform:"translateY(0) scaleY(.94)",offset:.77},{transform:"none"}],{...options,duration:550});
           response.textContent=im.alt.replace("正面","")+" · 回弹";
-        }else{
-          const lit=art.classList.toggle("cm-firelit");btn.setAttribute("aria-pressed",String(lit));
-          response.textContent=lit?"炉边 · 暖光":"炉边 · 天光";
         }
       });
     });
@@ -107,7 +144,7 @@
       <div class="cm-panels">${projects.map((p,i)=>`<section id="cm-panel-${i}" data-theme="${p.theme}" class="cm-panel" tabindex="0" role="tabpanel" aria-labelledby="${tabIds[i]}" hidden><div class="cm-copy">
         <p class="cm-meta"><time datetime="${p.year.replace(".","-")}">${p.year}</time><span>${p.category}</span></p><h3>${p.title}</h3>
         <p class="cm-client">${p.client}</p><p class="cm-description">${p.description}</p>
-        <dl><dt>交付内容</dt><dd>${p.output}</dd></dl><p class="cm-response" role="status" aria-live="polite">${cues[i]}</p></div>${art[i]}</section>`).join("")}</div></div>`;
+        <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':`<p class="cm-response" role="status" aria-live="polite">${cues[i]}</p>`}</div>${art[i]}</section>`).join("")}</div></div>`;
     const buttons=[...host.querySelectorAll('[role="tab"]')],panels=[...host.querySelectorAll('[role="tabpanel"]')];
     wirePairs(host);
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");
@@ -147,7 +184,7 @@
       }
     },true);
     host.querySelector(".cm-panels").addEventListener("pointerdown",e=>{
-      if(e.pointerType==="touch"&&e.target.closest(".cm-art")&&!e.target.closest(".cm-pager"))start=[e.pointerId,e.clientX,e.clientY];
+      if(e.pointerType==="touch"&&e.target.closest(".cm-art")&&!e.target.closest(".cm-pager,.cm-book-bar"))start=[e.pointerId,e.clientX,e.clientY];
     });
     host.addEventListener("pointerup",e=>{
       if(!start||start[0]!==e.pointerId)return;
