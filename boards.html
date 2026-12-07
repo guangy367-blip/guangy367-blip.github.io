@@ -5,15 +5,20 @@
 <meta name="theme-color" content="#151513"><meta name="description" content="何星霆设计作品展板，按作品类别在线翻阅。">
 <title>作品展板 · 何星霆</title>
 <link rel="icon" href="media/stamp.svg" type="image/svg+xml">
-<link rel="stylesheet" href="boards.css?v=1207"><script src="boards.js?v=1207" defer></script>
+<link rel="stylesheet" href="boards.css?v=1208">
+<link rel="stylesheet" href="board-deck.css?v=1208"><link rel="stylesheet" href="board-peek.css?v=1208"><link rel="stylesheet" href="board-reader.css?v=1208">
+<script src="board-deck.js?v=1208" defer></script><script src="board-peek.js?v=1208" defer></script><script src="board-reader.js?v=1208" defer></script><script src="boards.js?v=1208" defer></script>
 </head>
 <body>
 <header class="mast"><a href="index.html">何星霆 <span lang="en">HE XINGTING</span></a><a href="index.html#works">返回作品索引</a></header>
 <main>
 <section id="catalog" aria-labelledby="catalog-title">
-  <header class="folio-title"><h1 id="catalog-title">作品展板</h1><p lang="en">Project archive</p></header>
-  <div class="toolbar"><nav id="filters" aria-label="作品分类"></nav><span id="total" aria-live="polite"></span></div>
-  <div id="grid"></div>
+  <h1 class="sr-only" id="catalog-title">作品展板</h1>
+  <div id="board-deck"></div>
+  <header class="folio-title"><h2 id="index-title">展板目录</h2><span id="total" aria-live="polite"></span></header>
+  <div class="toolbar"><nav id="filters" aria-label="作品分类"></nav><label class="catalog-search"><span aria-hidden="true" class="search-lens"></span><input id="query" type="search" placeholder="搜索作品" aria-label="搜索作品名称或类别" autocomplete="off"></label></div>
+  <div id="grid" aria-labelledby="index-title"></div>
+  <div id="no-matches" hidden><p>没有找到符合条件的作品</p><button id="reset-search" type="button">查看全部作品</button></div>
 </section>
 <section id="reader" hidden aria-labelledby="project-title">
   <a id="back" href="#">返回展板目录</a>

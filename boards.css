@@ -21,3 +21,11 @@ footer{margin:clamp(45px,6vw,85px) auto 0;padding-block:20px;border-top:1px soli
 @media(max-width:600px){.folio-title{display:block}.folio-title p{margin-top:6px}.mast{padding-block:15px}.mast a span{display:none}#filters button{font-size:13px;padding:8px 10px}.toolbar{align-items:start}#grid{gap:27px 12px}.mount{aspect-ratio:1/1.12}.mount img{padding:7px}.card-foot{align-items:start;flex-direction:column;gap:2px}.card-category{display:none}.paging button{padding-inline:6px}.reading-title{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{body>*{display:none!important}body::after{content:"何星霆 · 作品仅供在线阅览";display:block;color:#111}}
+.sr-only{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
+.folio-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:clamp(32px,5vw,75px) 0 16px}
+.folio-title h2{font-weight:440;line-height:1.2;font-size:clamp(28px,3.4vw,54px);letter-spacing:-.045em}
+.toolbar{gap:8px 16px}.catalog-search{display:flex;align-items:center;gap:10px;border-bottom:1px solid #70695f;padding-inline:3px}
+.catalog-search:focus-within{border-color:var(--ink)}.catalog-search input{min-width:0;width:clamp(120px,12vw,210px);padding:8px 0;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:0;outline:none}.catalog-search input::placeholder{color:var(--dim)}
+.search-lens{position:relative;width:13px;height:13px;border:1.4px solid var(--dim);border-radius:50%;margin:0 3px 2px 0}.search-lens::after{content:"";position:absolute;width:6px;height:1.4px;background:var(--dim);bottom:-2px;right:-4px;transform:rotate(45deg)}
+#no-matches{text-align:center;padding:clamp(42px,8vw,120px) 16px}#reset-search{margin-top:12px;color:var(--dim);text-decoration:underline;text-underline-offset:5px}
+@media(max-width:700px){.toolbar{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:12px}#filters{gap:1px}.catalog-search{margin-inline:4px;max-width:100%}.catalog-search input{width:100%;min-height:40px}.folio-title{padding-top:34px}}

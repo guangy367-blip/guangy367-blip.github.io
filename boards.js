@@ -7,7 +7,8 @@
   let category = "全部";
   let generation = 0;
   let gridPosition = null;
-  let lastCard = null;
+  let lastLink = null;
+  let catalogMounted = false;
   const baseTitle = document.title;
 
   function node(tag, className, text) {
@@ -18,7 +19,13 @@
   }
 
   function showGrid() {
-    const entries = projects.filter(item => category === "全部" || item.category === category);
+    const words = $("query").value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    const entries = projects.filter(item => {
+      const matchesCategory = category === "全部" || item.category === category;
+      const searchable = (item.title + " " + item.category).toLocaleLowerCase();
+      return matchesCategory && words.every(word => searchable.includes(word));
+    });
+    $("no-matches").hidden = entries.length > 0;
     const cards = entries.map(item => {
       const link = node("a", "project");
       link.href = "#" + encodeURIComponent(item.id);
@@ -34,7 +41,7 @@
       const foot = node("div", "card-foot");
       foot.append(node("h2", "", item.title), node("span", "", item.pages.length + " 页"));
       link.append(mount, foot, node("p", "card-category", item.category));
-      return link;
+      return window.prepareBoardPeek?.(link, item) || link;
     });
     $("grid").replaceChildren(...cards);
     $("total").textContent = entries.length + " 项作品";
@@ -61,8 +68,7 @@
     const image = new Image();
     const label = project.title + " · 第 " + (currentPage + 1) + " 页";
     $("art").setAttribute("aria-label", label);
-    $("art").width = entry.width;
-    $("art").height = entry.height;
+    window.boardReaderCurrent?.(currentPage);
     $("caption").textContent = entry.title || label;
     $("sheet").setAttribute("aria-busy", "true");
     $("page-select").selectedIndex = currentPage;
@@ -77,10 +83,15 @@
         image.src = entry.src;
       });
       if (token !== generation) return;
+      $("art").width = entry.width;
+      $("art").height = entry.height;
       const context = $("art").getContext("2d");
       context.drawImage(image, 0, 0, entry.width, entry.height);
+      window.boardReaderPainted?.();
     } catch {
       if (token !== generation) return;
+      $("art").width = entry.width;
+      $("art").height = entry.height;
       $("status").textContent = "本页暂时未能载入。";
       $("retry").hidden = false;
     } finally {
@@ -107,11 +118,17 @@
     $("status").textContent = "";
     $("retry").hidden = true;
     if (!project) {
+      window.boardReaderPages?.(null, goTo);
+      if (!catalogMounted) {
+        window.mountBoardDeck?.($("board-deck"), projects);
+        makeFilters();
+        showGrid();
+        catalogMounted = true;
+      }
       document.title = baseTitle;
       if (gridPosition !== null) {
         scrollTo({top:gridPosition, behavior:"instant"});
-        const link = [...$("grid").children].find(item => item.dataset.project === lastCard);
-        link?.focus({preventScroll:true});
+        if (lastLink?.isConnected) lastLink.focus({preventScroll:true});
       }
       gridPosition = null;
       return;
@@ -121,16 +138,24 @@
     $("category").textContent = project.category;
     $("project-title").textContent = project.title;
     $("page-select").replaceChildren(...project.pages.map((_, i) => new Option((i+1) + " / " + project.pages.length, String(i))));
+    window.boardReaderPages?.(project, goTo);
     scrollTo({top:0, behavior:"instant"});
     $("project-title").focus({preventScroll:true});
     drawPage();
   }
-  $("grid").addEventListener("click", e => {
-    const link = e.target.closest("a");
+  $("catalog").addEventListener("click", e => {
+    const link = e.target.closest("a[data-project]");
     if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       gridPosition = scrollY;
-      lastCard = link.dataset.project;
+      lastLink = link;
     }
+  });
+  $("query").addEventListener("input", showGrid);
+  $("reset-search").addEventListener("click", () => {
+    $("query").value = "";
+    category = "全部";
+    showGrid();
+    $("query").focus({preventScroll:true});
   });
   $("back").addEventListener("click", e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -143,14 +168,14 @@
   $("page-select").addEventListener("change", e => goTo(Number(e.target.value)));
   document.addEventListener("keydown", e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {e.preventDefault();return;}
-    if (!project || e.altKey || e.metaKey || e.ctrlKey || e.target.closest("select,input,textarea")) return;
+    if (!project || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.target.closest("select,input,textarea")) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       goTo(currentPage + (e.key === "ArrowRight" ? 1 : -1));
     }
   });
   for (const type of ["contextmenu","dragstart"]) {
-    document.addEventListener(type, e => {if (e.target.closest?.(".project,#sheet")) e.preventDefault();});
+    document.addEventListener(type, e => {if (e.target.closest?.(".project,#sheet,#board-deck img,#reader img")) e.preventDefault();});
   }
   window.addEventListener("hashchange", () => {if(projects.length) route();});
   async function loadCatalog() {
@@ -160,7 +185,7 @@
       const data = await response.json();
       projects = data.projects;
       if (!projects.length) throw Error();
-      makeFilters();showGrid();route();
+      route();
     } catch {
       $("status").textContent = "展板目录暂时未能载入。";
       $("retry").hidden = false;

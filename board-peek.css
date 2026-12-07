@@ -1,0 +1,12 @@
+.board-peek{min-width:0}
+.board-peek .card-foot{padding-top:12px}
+.peek-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
+.peek-tools .card-category{margin:0}
+.peek-step{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 2px;color:var(--dim);white-space:nowrap;font-size:12px;touch-action:manipulation;letter-spacing:.03em}
+.peek-step .peek-folio{color:#dfd9ca;font:11px/1.1 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.peek-step i{font:16px/1 Georgia,serif;color:var(--accent);transition:translate .2s}
+.peek-step:is(:hover,:focus-visible) i{translate:3px 0}
+.peek-step:is(:hover,:focus-visible){color:var(--ink)}
+.board-peek .mount .peek-sheet{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:clamp(12px,1.45vw,26px);background:#262622;pointer-events:none;-webkit-touch-callout:none}
+@media(max-width:600px){.board-peek .card-foot{padding-top:8px}.peek-tools{justify-content:flex-start}.peek-step{min-height:42px;gap:6px}.board-peek .mount .peek-sheet{padding:7px}}
+@media(prefers-reduced-motion:reduce){.peek-step:is(:hover,:focus-visible) i{translate:none}}

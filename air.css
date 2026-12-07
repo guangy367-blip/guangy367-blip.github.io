@@ -1,21 +1,29 @@
-/* The camera moves the track. The actual print and its grip move together. */
 #top .intro-name{background:#000}
 #top .intro-name::before{content:none}
 .cover-track{position:relative}
-.cover-track picture,.branch-touch{
- transform-origin:53% 54%;transform:translate3d(var(--wood-x,0px),var(--wood-y,0px),0) rotate(var(--wood-roll,0deg));
-}
 .cover-track picture{pointer-events:none}
 .branch-touch{
  position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;
- pointer-events:auto;cursor:grab;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;
- clip-path:polygon(0 77%,46% 42%,68% 0,78% 0,65% 37%,91% 7%,96% 18%,64% 55%,100% 64%,100% 82%,63% 66%,72% 100%,60% 100%,52% 63%,0 100%)
+ pointer-events:none;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;
 }
-.branch-touch[data-grabbed]{cursor:grabbing}
+.branch-touch::before{
+ content:"";position:absolute;inset:0;pointer-events:auto;cursor:pointer;
+ clip-path:polygon(0 77%,46% 42%,68% 0,78% 0,65% 37%,91% 7%,96% 18%,64% 55%,100% 64%,100% 82%,63% 66%,72% 100%,60% 100%,52% 63%,0 100%);
+}
+.branch-note{
+ position:absolute;left:53%;bottom:56%;padding:8px 4px 10px;transform:translateX(-80%);
+ display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto;cursor:pointer;
+ color:#c2b7a9;font:400 clamp(11px,.83vw,15px)/1.3 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.09em;
+}
+.branch-note::after{
+ content:"";width:clamp(10px,1.45vw,24px);height:1px;background:#ac7666;transform:rotate(43deg);transform-origin:left center;
+}
+.branch-touch:is(:hover,:focus-visible) .branch-note{color:#fff4e8}
+.branch-touch:is(:hover,:focus-visible) .branch-note::after{background:#eea996}
 #top .branch-touch:focus-visible{outline:0}
-.branch-touch:focus-visible::after{
- content:"";position:absolute;top:49%;left:48%;width:9%;height:10%;
- border:1px dashed #fff3de;border-radius:3px
+.branch-touch:focus-visible .branch-note{outline:1px solid #e5d3c3;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .branch-note{transition:color .2s ease}.branch-note::after{transition:background-color .2s ease}
 }
 [data-music]{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
 .music-bars{display:inline-flex;gap:2px;align-items:center;height:18px}
