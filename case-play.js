@@ -153,14 +153,8 @@
       if(!open) { buttons.forEach(b=>b.removeAttribute("data-picked"));announce(""); }
       if(open && found.size===0) byId("found").textContent="0 / 4 已辨认";
     }
-    // Read the moving front, so catching the ring halfway through a return starts under the finger.
-    function gripPosition(){
-      loadCast();
-      const height=box.clientHeight;
-      return bounded((parseFloat(getComputedStyle(drawer).top)/height-.062)/.42);
-    }
-    pull(drawer,gripPosition,(start,dy)=>{box.classList.remove("settle");draw(start+dy/(box.clientHeight*.42))},
-      (_,dy,cancel)=>settle(cancel?open:p>(open?.82:.18)),()=>settle(!open));
+    pull(drawer,()=>{loadCast();return p},(start,dy)=>{box.classList.remove("settle");draw(start+dy/(box.clientHeight*.48))},
+      (start,dy,cancel)=>settle(cancel?open:(Math.abs(dy)>12?dy>0:p>.5)),()=>settle(!open));
     byId("toggle").addEventListener("click",()=>settle(!open));settle(false);
   }
 
@@ -264,9 +258,9 @@
 
   function dufu() {
     const verses=[["八月秋高风怒号","卷我屋上三重茅"],["茅飞渡江洒江郊","高者挂罥长林梢"],["安得广厦千万间","大庇天下寒士俱欢颜"]];
-    root.innerHTML=frame('<div class="cottage"><i class="aperture"></i><img id="next-sheet" alt="" draggable="false" src="'+art("tissue")+'"><img id="sheet" alt="" draggable="false" src="'+art("tissue")+'"><img class="house" alt="伏在茅屋顶上的杜甫纸巾盒" draggable="false" src="'+art("cottage")+'"><button id="grip" aria-label="从屋顶抽一张纸巾"></button></div><div class="verse-print" id="poem" hidden><span class="verse-author">杜甫</span><p id="verse-first"></p><p id="verse-last"></p></div>',
+    root.innerHTML=frame('<div class="wind" aria-hidden="true"><i></i><i></i><i></i></div><div class="cottage"><i class="aperture"></i><img id="sheet" alt="" draggable="false" src="'+art("tissue")+'"><img class="house" alt="伏在茅屋顶上的杜甫纸巾盒" draggable="false" src="'+art("cottage")+'"><button id="grip" aria-label="从屋顶抽一张纸巾"></button></div><div class="verse-print" id="poem" hidden><span class="verse-author">杜甫</span><p id="verse-first"></p><p id="verse-last"></p></div>',
       '<h2>茅屋为秋风所破歌</h2><p>向上抽一张纸，读一句屋顶上的诗。</p><button id="pluck" class="action">抽一张纸 ↑</button><div id="verse-index" class="verse-index" role="group" aria-label="重读已抽到的诗句" hidden></div>');
-    const sheet=byId("sheet"),next=byId("next-sheet"),unit=root.querySelector(".cottage"),poem=byId("poem");
+    const room=root.querySelector(".stage"),sheet=byId("sheet"),unit=root.querySelector(".cottage"), poem=byId("poem");
     const archive=byId("verse-index");
     let p=0,n=0,busy=false,printing=null;
     function readVerse(index) {
@@ -293,18 +287,13 @@
       if(busy)return;busy=true;
       readVerse(n++%verses.length);
       byId("pluck").textContent="再抽一张 ↑";
-      if(reduced()){draw(0);busy=false;return;}
-      const reach=p || .55;
-      const motion=[{transform:getComputedStyle(sheet).transform,opacity:1}];
-      if(p<.25)motion.push({transform:"rotate(-4deg) scale(.97,1.16)",opacity:1,offset:.16});
-      motion.push({transform:"translate(5%,-11%) rotate(-7deg) scale(.95,1.13)",opacity:1,offset:.42},
-        {transform:"translate("+(13+reach*11)+"%,"+(-23-reach*14)+"%) rotate(-11deg)",opacity:0});
-      const timing={duration:720,easing:"cubic-bezier(.24,.63,.31,1)",fill:"forwards"};
-      const outgoing=sheet.animate(motion,timing);
-      const incoming=next.animate([{transform:"scale(.38,.06)",opacity:0,offset:.12},
-        {transform:"scale(.64,.46) rotate(-4deg)",opacity:1,offset:.48},{transform:"none",opacity:1}],timing);
-      function reset(){draw(0);outgoing.cancel();incoming.cancel();busy=false;}
-      Promise.all([outgoing.finished,incoming.finished]).then(reset,reset);
+      function reload() {draw(0);room.classList.remove("blow");busy=false;}
+      if(reduced()){reload();return;}
+      room.classList.add("blow");
+      const anim=sheet.animate([{transform:getComputedStyle(sheet).transform,opacity:1},
+        {transform:"translate(18%,-24%) rotate(8deg)",opacity:1,offset:.58},
+        {transform:"translate(39%,-44%) rotate(15deg)",opacity:0}],{duration:710,easing:"cubic-bezier(.18,.68,.35,1)"});
+      anim.onfinish=()=>{reload();sheet.animate([{opacity:0,transform:"translate(-1%,3%)"},{opacity:1,transform:"none"}],{duration:230});};
     }
     pull(byId("grip"),()=>p,(start,dy)=>{if(!busy)draw(start-dy/Math.max(55,unit.clientHeight*.28));},
       (_,dy,cancel)=>{if(!busy && !cancel && dy<-12)release();else if(!busy)draw(0)},release);
