@@ -59,6 +59,19 @@
     }
   });
 
+
+  // In WebViews without intrinsic field sizing, let a measuring line wrap
+  // in the same typeface while the read-only field stays selectable.
+  if (!CSS.supports("field-sizing", "content")) {
+    document.querySelectorAll("textarea[data-copy-field]").forEach(field => {
+      const wrapper = document.createElement("span");
+      wrapper.className = "copy-fit";
+      wrapper.dataset.value = field.value;
+      field.replaceWith(wrapper);
+      wrapper.append(field);
+    });
+  }
+
   const copyRequests = new WeakMap();
   document.querySelectorAll("[data-copy]").forEach(button => {
     button.addEventListener("click", async () => {

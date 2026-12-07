@@ -27,7 +27,8 @@
 
   const entries = [], plates = [], groups = new Map();
   const mobile = matchMedia("(max-width:780px)");
-  let current = -1, positions = [], frame = 0;
+  const mobileBar=document.querySelector(".mobile-bar");
+  let current = -1, positions = [], frame = 0, lastY = 0;
 
   function node(tag, className, text) {
     const result = document.createElement(tag);
@@ -61,7 +62,7 @@
       e.preventDefault();jump(index, true);
     });
   }
-  function workshopProof(key, work, start) {
+  function workshopProof(key, work, start, pending) {
     const sample=workshopPages[key];
     const panel=node("section","case-proof");
     panel.dataset.proof=key;
@@ -82,6 +83,18 @@
     action.href="case-play.html?p="+key+"&from="+sample.chapter;
     const buttons=[], images=[];
     let selected=-1, requested=0;
+    function requestView(index) {
+      const img=images[index], view=sample.views[index];
+      if(!img.hasAttribute("src")){
+        const info=work.sections[view.page-1].images[0], width=view.crop[2];
+        if(info.small){
+          img.sizes="(max-width:680px) "+Math.round(10000/width)+"vw, "+Math.round(50000/width)+"px";
+          img.srcset=info.small+" 720w, "+info.src+" "+info.w+"w";
+        }
+        img.src=info.src;
+      }
+      select(index);
+    }
     function select(index) {
       requested=index;
       const ready=images[index].complete && images[index].naturalWidth>0;
@@ -104,13 +117,9 @@
       const [cx,cy,width]=view.crop;
       const img=node("img","proof-print");
       img.width=info.w;img.height=info.h;img.alt=view.alt;img.draggable=false;
-      img.loading="lazy";img.decoding="async";
+      img.decoding="async";
       img.style.width=(10000/width)+"%";
       img.style.transform="translate("+(-cx)+"%,"+(-cy)+"%)";
-      if(info.small){
-        img.sizes="(max-width:680px) "+Math.round(10000/width)+"vw, "+Math.round(50000/width)+"px";
-        img.srcset=info.small+" 720w, "+info.src+" "+info.w+"w";
-      }
       img.addEventListener("load",()=>{if(requested===i)select(i)});
       img.addEventListener("error",()=>{
         if(info.small && img.srcset){
@@ -120,17 +129,16 @@
           photo.setAttribute("aria-busy","false");
         }
       });
-      img.src=info.src;
       photo.append(img);images.push(img);
       const button=node("button","",view.label);
       button.type="button";
       button.setAttribute("aria-controls",photo.id);
-      button.addEventListener("click",()=>select(i));
+      button.addEventListener("click",()=>requestView(i));
       button.addEventListener("keydown",e=>{
         if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
         e.preventDefault();
         const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:1-i;
-        select(next);
+        requestView(next);
         buttons[next].focus();
       });
       choices.append(button);buttons.push(button);
@@ -144,6 +152,7 @@
     const links=node("div","proof-links");
     links.append(action,source);
     notes.append(question,choices,caption,links);panel.append(photo,notes);select(0);
+    pending.push({element:photo,load:()=>requestView(requested)});
     return panel;
   }
   function loadImage(record) {
@@ -174,23 +183,34 @@
       const link = node("a","chapter-link",section.title);link.href=route(key,number).href;
       navigation(link,index);list.append(link);
       const firstPlate = plates.length;
+      const pending = [];
       for (const info of section.images) {
         const img = node("img");img.width=info.w;img.height=info.h;img.alt=info.alt||section.title;img.decoding="async";img.draggable=false;
         img.dataset.plate = plates.length;
         img.style.aspectRatio = info.w + " / " + info.h;
-        plates.push({info,img,loaded:false});
+        const record={info,img,loaded:false};
+        plates.push(record);
+        pending.push({element:img,load:()=>loadImage(record)});
         entry.append(img);
       }
       const workshop = workshopPages[key];
       if (number === workshop.chapter) {
-        entry.append(workshopProof(key, work, start));
+        entry.append(workshopProof(key, work, start, pending));
       }
-      entries.push({key,number,entry,link,firstPlate,title:section.title});
+      entries.push({key,number,entry,link,firstPlate,pending,title:section.title});
       $("pages").append(entry);
     }
   }
 
-  const chromeHeight = () => mobile.matches ? document.querySelector(".mobile-bar").offsetHeight : 0;
+  const chromeHeight = () => mobile.matches ? mobileBar.offsetHeight : 0;
+  function fitReaderToolbar(){
+    if(!mobile.matches){mobileBar.removeAttribute("data-two-line");return;}
+    const bar=getComputedStyle(mobileBar),select=getComputedStyle($("work-select"));
+    const gap=parseFloat(bar.columnGap),padding=parseFloat(bar.paddingLeft)+parseFloat(bar.paddingRight);
+    const actions=mobileBar.querySelector(".m-home").offsetWidth+$("mobile-play").offsetWidth;
+    const minSelect=3.2*parseFloat(select.fontSize)+parseFloat(select.paddingLeft)+parseFloat(select.paddingRight);
+    mobileBar.toggleAttribute("data-two-line",mobileBar.clientWidth-padding-actions-3*gap<2*minSelect);
+  }
   function measure() {
     positions = entries.map(({entry}) => entry.getBoundingClientRect().top + window.scrollY);
   }
@@ -224,11 +244,33 @@
       if (a.top<box.top || a.bottom>box.bottom) $("outline").scrollTop+=a.top-box.top-box.height*.45;
     }
   }
+  function chapterAt(y) {
+    let lo=0,hi=entries.length;
+    while(lo+1<hi){const mid=(lo+hi)>>1;if(positions[mid]<=y)lo=mid;else hi=mid;}
+    return lo;
+  }
+  function loadVisible(y, top) {
+    const lastVisible=chapterAt(y+innerHeight-1);
+    // Only anticipate forward scrolling within the same work. A direct jump starts at its own plate.
+    const lead=y>lastY ? Math.min(160,innerHeight*.18) : 0;
+    const end=chapterAt(y+innerHeight+lead-1);
+    for(let i=chapterAt(y+top+1);i<=end;i++){
+      const entry=entries[i];
+      if(!entry.pending.length || (i>lastVisible && entry.key!==entries[lastVisible].key))continue;
+      entry.pending=entry.pending.filter(media=>{
+        const box=media.element.getBoundingClientRect();
+        if(box.bottom<=top+1 || box.top>=innerHeight+lead-1)return true;
+        media.load();
+        return false;
+      });
+    }
+    lastY=y;
+  }
   function read() {
     frame=0;
-    const sightline=window.scrollY+chromeHeight()+Math.min(100,innerHeight*.12);
-    let lo=0,hi=entries.length;
-    while(lo+1<hi){const mid=(lo+hi)>>1;if(positions[mid]<=sightline)lo=mid;else hi=mid;}
+    const y=window.scrollY, top=chromeHeight();
+    loadVisible(y,top);
+    let lo=chapterAt(y+top+Math.min(100,innerHeight*.12));
     // A short final board can be fully visible before its top reaches the reading line.
     if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1) lo=entries.length-1;
     mark(lo);setAddress("replaceState",lo);
@@ -243,7 +285,7 @@
     if(write)setAddress("pushState",index);
     loadImage(plates[rec.firstPlate]);
     const top=Math.max(0,positions[index]-chromeHeight());
-    window.scrollTo({top,behavior:"instant"});mark(index);schedule();
+    window.scrollTo({top,behavior:"instant"});lastY=window.scrollY;mark(index);schedule();
   }
   $("work-select").addEventListener("change",()=>jump(groups.get($("work-select").value).start,true));
   $("section-select").addEventListener("change",()=>jump(Number($("section-select").value),true));
@@ -251,23 +293,19 @@
     if(e.target!==$("reader") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key))return;
     e.preventDefault();jump(Math.max(0,Math.min(entries.length-1,current+(e.key==="ArrowRight"?1:-1))),true);
   });
-  measure();
+  fitReaderToolbar();measure();
   const target=resolvedEntry();
   plates[entries[target].firstPlate].img.fetchPriority="high";
   jump(target,false);
-  if ("IntersectionObserver" in window) {
-    const lazy=new IntersectionObserver(hit=>{
-      for(const change of hit)if(change.isIntersecting){
-        loadImage(plates[Number(change.target.dataset.plate)]);lazy.unobserve(change.target);
-      }
-    },{rootMargin:mobile.matches?"45% 0px":"80% 0px"});
-    plates.forEach(item=>lazy.observe(item.img));
-  } else {
-    // Native lazy-loading fallback for browsers without IntersectionObserver.
-    plates.forEach(item=>{item.img.loading="lazy";loadImage(item)});
-  }
   addEventListener("scroll",schedule,{passive:true});
-  addEventListener("resize",()=>{measure();schedule()},{passive:true});
+  addEventListener("resize",()=>{fitReaderToolbar();measure();schedule()},{passive:true});
+  if("ResizeObserver" in window){
+    let resizing=0;
+    const observer=new ResizeObserver(()=>{
+      if(!resizing)resizing=requestAnimationFrame(()=>{resizing=0;fitReaderToolbar();measure();schedule()});
+    });
+    [mobileBar,mobileBar.querySelector(".m-home"),$("mobile-play"),$("work-select")].forEach(node=>observer.observe(node));
+  }
   addEventListener("popstate",()=>jump(resolvedEntry(),false));
   addEventListener("pageshow",()=>{measure();schedule()});
 

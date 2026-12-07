@@ -38,6 +38,25 @@
     '<div class="exhibit"><div class="stage '+key+'">'+stage+'</div><div class="controls">'+controls+'<p id="feedback" role="status" aria-live="polite"></p></div></div>';
   const bounded = n => Math.min(1, Math.max(0,n));
 
+  // The title stays centred only while both navigation links have room.
+  const header=document.querySelector(".top");
+  const heading=header.querySelector(".title");
+  const indexLink=header.querySelector(".index-link");
+  function fitHeader(){
+    const css=getComputedStyle(header);
+    const available=header.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+    const sides=2*Math.max(byId("return").offsetWidth,indexLink.offsetWidth);
+    header.toggleAttribute("data-two-line",sides+heading.scrollWidth+2*parseFloat(css.columnGap)>available+1);
+  }
+  if("ResizeObserver" in window){
+    let pending=0;
+    const sizing=new ResizeObserver(()=>{
+      if(!pending)pending=requestAnimationFrame(()=>{pending=0;fitHeader()});
+    });
+    [header,heading,byId("return"),indexLink].forEach(el=>sizing.observe(el));
+  }else{addEventListener("resize",fitHeader,{passive:true});}
+  fitHeader();
+
   // A native click covers keyboard and touch taps. Pointer drags suppress only their own following click.
   function pull(handle, start, update, stop, activate) {
     let grip = null, swallow = 0;
@@ -72,11 +91,13 @@
     ];
     root.innerHTML=frame('<div class="cabinet-box"><div class="drawer-well"><div id="cast" class="cast"></div></div><button id="drawer" class="drawer" type="button" aria-expanded="false" aria-controls="cast" aria-label="拉开木抽屉"><img src="'+art("brass")+'" alt="" draggable="false"></button></div>',
       '<h2>谁在偷东西？</h2><p>向下拉铜环，点一点抽屉里的小官。</p><div class="cab-actions"><button id="toggle" class="action">拉开抽屉 ↓</button><button id="reshuffle" class="utility" hidden>换个藏法</button></div><p id="found" class="counter"></p>');
-    let p=0, open=false;
+    let p=0, open=false, castRequested=false;
     const drawer=byId("drawer"), box=root.querySelector(".cabinet-box"), figures=byId("cast"), found=new Set();
     const buttons=cast.map(([id,label,story],i)=>{
       const b=document.createElement("button"); b.type="button";b.className="actor";b.setAttribute("aria-label","查看第"+(i+1)+"个角色");
-      b.innerHTML='<img draggable="false" alt="" src="'+art(id)+'">';
+      const portrait=document.createElement("img");
+      portrait.alt="";portrait.draggable=false;portrait.dataset.src=art(id);
+      b.append(portrait);
       const tag=document.createElement("span");
       tag.className="cast-label";
       tag.textContent=label;
@@ -114,8 +135,14 @@
       byId("toggle").focus({preventScroll:true});
       announce("四位小官换了位置。再开一次抽屉吧。");
     });
+    function loadCast(){
+      if(castRequested)return;
+      castRequested=true;
+      for(const portrait of figures.querySelectorAll("img"))portrait.src=portrait.dataset.src;
+    }
     function draw(v) {
       p=bounded(v);box.style.setProperty("--pull",p);
+      if(p>0)loadCast();
       figures.inert=p<.68;figures.setAttribute("aria-hidden",String(p<.68));
     }
     function settle(value) {
@@ -125,7 +152,7 @@
       if(!open) { buttons.forEach(b=>b.removeAttribute("data-picked"));announce(""); }
       if(open && found.size===0) byId("found").textContent="0 / 4 已辨认";
     }
-    pull(drawer,()=>p,(start,dy)=>{box.classList.remove("settle");draw(start+dy/(box.clientHeight*.48))},
+    pull(drawer,()=>{loadCast();return p},(start,dy)=>{box.classList.remove("settle");draw(start+dy/(box.clientHeight*.48))},
       (start,dy,cancel)=>settle(cancel?open:(Math.abs(dy)>12?dy>0:p>.5)),()=>settle(!open));
     byId("toggle").addEventListener("click",()=>settle(!open));settle(false);
   }
@@ -133,14 +160,36 @@
   function beasts() {
     const roles=[["dragon","小龙","祥瑞 · 生机"],["pixiu","小貔貅","纳福 · 聚财"],["qilin","小麒麟","温和 · 守护"],["lion","小石狮","镇宅 · 安定"],["xuanwu","小玄武","稳重 · 长久"]];
     const wishes=["自在","平安","如意","顺心","安定","喜乐"];
-    root.innerHTML=frame('<div class="plinth"><div class="desk-shadow"></div><img id="pet" class="pet" alt=""><button type="button" class="display-token" id="dock" aria-controls="tokens"><img id="worn" alt="" hidden></button></div><div class="specimen-caption"><b id="role-name"></b><span id="quality"></span></div>',
-      '<h2>桌面的守护</h2><p>选一只瑞兽，再点一枚祝愿牌，让它吸附在底座。</p><div id="pets" class="pet-options" role="group" aria-label="选择瑞兽"></div><div id="tokens" class="token-options" role="group" aria-label="选择祝愿牌"></div><button class="utility" id="detach">取下祝愿牌</button>');
+    // Front-view landmarks from the original five character plates.
+    const surfaces=[
+      {ratio:513/580,points:[["分叉的金角",.34,.13],["弧形龙须",.18,.53],["前爪",.20,.88]]},
+      {ratio:568/580,points:[["露齿张口",.52,.34],["鬓边卷纹",.17,.26],["圆趾前爪",.21,.82]]},
+      {ratio:505/580,points:[["青色独角",.50,.11],["云纹卷足",.18,.86],["点状小眼",.60,.35]]},
+      {ratio:501/580,points:[["卷鬃",.25,.13],["爪边红球",.78,.90],["点状小眼",.61,.32]]},
+      {ratio:527/580,points:[["六边甲纹",.14,.62],["圆额",.50,.19],["矮足",.26,.84]]}
+    ];
+    root.innerHTML=frame('<div class="plinth"><div class="desk-shadow"></div><div class="pet-form" id="pet-form"><img id="pet" class="pet" alt=""><button type="button" class="pet-touch" id="pet-touch" aria-describedby="quality"></button><i id="surface-mark" class="surface-mark" aria-hidden="true"></i></div><button type="button" class="display-token" id="dock" aria-controls="tokens"><img id="worn" alt="" hidden></button></div><div class="specimen-caption"><b id="role-name"></b><span id="quality"></span></div>',
+      '<h2>桌面的守护</h2><p>轻触瑞兽的角、鬃或甲，再选一枚祝愿牌吸在底座。</p><div id="pets" class="pet-options" role="group" aria-label="选择瑞兽"></div><div id="tokens" class="token-options" role="group" aria-label="选择祝愿牌"></div><button class="utility" id="detach">取下祝愿牌</button>');
     const pet=byId("pet"), worn=byId("worn"), dock=byId("dock"), selections=Array(roles.length).fill(-1);
-    let active=0, flight=null;
+    const form=byId("pet-form"), touch=byId("pet-touch"), mark=byId("surface-mark");
+    const detail=byId("quality");
+    detail.setAttribute("aria-live","polite");
+    detail.setAttribute("aria-atomic","true");
+    const examined=Array(roles.length).fill(-1);
+    let active=0, flight=null, objectMotion=null;
     const petButtons=[], tokenButtons=[];
     function draw() {
       const [id,name,quality]=roles[active],wish=selections[active];
-      pet.src=art(id);pet.alt=name+"正视图";byId("role-name").textContent=name;byId("quality").textContent=quality;
+      pet.src=art(id);pet.alt=name+"正视图";byId("role-name").textContent=name;
+      form.dataset.shape=id;
+      form.style.setProperty("--ratio",surfaces[active].ratio);
+      touch.setAttribute("aria-label","触摸"+name+"，依次查看造型细节");
+      const point=surfaces[active].points[Math.max(0,examined[active])];
+      mark.style.left=point[1]*100+"%";
+      mark.style.top=point[2]*100+"%";
+      mark.toggleAttribute("data-touched",examined[active]>=0);
+      const description=examined[active]<0?quality:point[0];
+      if(detail.textContent!==description)detail.textContent=description;
       petButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(active===i)));
       tokenButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(wish===i)));
       worn.hidden=wish<0;dock.classList.toggle("occupied",wish>=0);
@@ -150,8 +199,34 @@
     }
     roles.forEach(([,name],i)=>{
       const b=document.createElement("button");b.type="button";b.textContent=name;
-      b.onclick=()=>{flight?.cancel();active=i;draw();announce(selections[i]<0?name+"的底座空着。":name+"已佩戴「"+wishes[selections[i]]+"」。")};
+      b.onclick=()=>{flight?.cancel();objectMotion?.cancel();active=i;draw();announce(selections[i]<0?name+"的底座空着。":name+"已佩戴「"+wishes[selections[i]]+"」。")};
       petButtons.push(b);byId("pets").append(b);
+    });
+    function feel(index){
+      const point=surfaces[active].points[index];
+      examined[active]=index;
+      draw();
+      objectMotion?.cancel();
+      if(!reduced() && pet.animate){
+        const angle=(point[1]-.5)*2.5;
+        objectMotion=pet.animate([{transform:"none"},{transform:"rotate("+angle+"deg) translateY(1px)",offset:.4},{transform:"none"}],{duration:300,easing:"ease-out"});
+      }
+    }
+    touch.addEventListener("click",e=>{
+      const points=surfaces[active].points;
+      let next=(examined[active]+1)%points.length;
+      if(e.detail){
+        const bounds=form.getBoundingClientRect();
+        const distances=points.map(([,x,y])=>Math.hypot(e.clientX-bounds.left-bounds.width*x,e.clientY-bounds.top-bounds.height*y));
+        next=distances.indexOf(Math.min(...distances));
+      }
+      feel(next);
+    });
+    touch.addEventListener("keydown",e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+      e.preventDefault();
+      const length=surfaces[active].points.length;
+      feel((Math.max(0,examined[active])+(e.key==="ArrowRight"?1:-1)+length)%length);
     });
     dock.addEventListener("click",()=>{
       const toggle=root.querySelector(".panel-toggle");
@@ -172,7 +247,8 @@
         if(reduced())return;
         const a=b.firstChild.getBoundingClientRect(), z=worn.getBoundingClientRect();
         flight=worn.animate([{transform:"translate("+(a.x+a.width/2-z.x-z.width/2)+"px,"+(a.y+a.height/2-z.y-z.height/2)+"px) scale("+(a.width/z.width)+") rotate(-14deg)"},{transform:"none"}],{duration:480,easing:"cubic-bezier(.2,.8,.25,1)"});
-        pet.animate([{transform:"translateY(0)"},{transform:"translateY(-8px)",offset:.7},{transform:"translateY(0)"}],{duration:560});
+        objectMotion?.cancel();
+        objectMotion=pet.animate([{transform:"translateY(0)"},{transform:"translateY(-8px)",offset:.7},{transform:"translateY(0)"}],{duration:560});
       };
       tokenButtons.push(b);byId("tokens").append(b);
     });

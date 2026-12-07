@@ -1,5 +1,7 @@
 #top .intro-name{background:#000}
 #top .intro-name::before{content:none}
+.intro-thread{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;pointer-events:none;z-index:1}
+.portrait-field{opacity:var(--portrait-tools,1)}
 .cover-track{position:relative}
 .cover-track picture{pointer-events:none}
 .branch-touch{

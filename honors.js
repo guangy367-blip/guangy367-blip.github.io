@@ -1,25 +1,7 @@
-(() => {
+window.initializeHonorArchive = function initializeHonorArchive(root) {
   "use strict";
-  const root=document.getElementById("honors");
-  if(!root) return;
-  const scriptRoot=new URL(".",document.currentScript?.src || location.href);
-  function loadIfNeeded(test,src) {
-    if(test()) return Promise.resolve();
-    return new Promise(resolve=>{
-      const el=document.createElement("script");el.src=new URL(src,scriptRoot).href;
-      el.onload=el.onerror=resolve;document.head.append(el);
-    });
-  }
-  let openRequested=location.hash==="#honor-records", showAll=null;
-  window.addEventListener("open-honors",()=>{
-    openRequested=true;if(showAll) showAll(true);
-    root.scrollIntoView({behavior:"instant"});
-  });
-  // The paired sheets are lazy-loaded. The full archive viewer opens on demand.
-  Promise.all([loadIfNeeded(()=>Array.isArray(window.designHonorRecords),"honors-data.js"),
-    loadIfNeeded(()=>Array.isArray(window.designCertificates),"honors-certs.js")]).then(init);
-
-function addAwardPairs(container, certificates, openScan) {
+  let showAll;
+  function addAwardPairs(container, certificates, openScan) {
     const pairs = [
       {id:"monkey-traffic", name:"猴来猴往", title:"第九届中华设计奖", work:"猴来猴往 MONKEY TRAFFIC"},
       {id:"elephant", name:"盲人摸象", title:"台湾国际学生创意设计大赛", work:"Blind Men and an Elephant"}
@@ -27,7 +9,6 @@ function addAwardPairs(container, certificates, openScan) {
      .filter(entry => entry.cert);
     if (!pairs.length) { container.hidden = true; return; }
 
-    container.innerHTML = '<div class="award-copy"><p class="award-year"></p><p class="award-rank"></p><p class="award-event"></p><div class="award-select" role="group" aria-label="选看获奖作品"></div></div><div class="award-spread"><a class="award-leaf"><span class="award-paper"><img loading="lazy" decoding="async" draggable="false" alt=""></span><span class="award-caption">看作品展板 <i aria-hidden="true">↗</i></span></a><button class="award-leaf" type="button" aria-haspopup="dialog"><span class="award-paper"><img loading="lazy" decoding="async" draggable="false" alt=""></span><span class="award-caption">读获奖证书 <i aria-hidden="true">↗</i></span></button></div>';
     const buttons = container.querySelector(".award-select");
     const art = container.querySelector("a.award-leaf");
     const proof = container.querySelector("button.award-leaf");
@@ -35,11 +16,9 @@ function addAwardPairs(container, certificates, openScan) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let active = 0;
     const choices = pairs.map((entry, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
+      const button = buttons.children[index];
       button.textContent = entry.name;
       button.addEventListener("click", () => select(index));
-      buttons.append(button);
       return button;
     });
     function select(index) {
@@ -52,9 +31,14 @@ function addAwardPairs(container, certificates, openScan) {
       container.querySelector(".award-event").textContent = title;
       art.href = "boards.html#" + id;
       art.setAttribute("aria-label", "查看《" + name + "》作品展板");
-      art.querySelector("img").src = "boards/" + id + "/cover.webp";
+      const cover = art.querySelector("img");
+      const source = "boards/" + id + "/cover.webp";
+      if (cover.getAttribute("src") !== source) cover.src = source;
+      cover.alt = name + "设计展板";
       proof.setAttribute("aria-label", "阅读《" + name + "》的" + cert.level + "证书");
-      proof.querySelector("img").src = cert.path;
+      const scan = proof.querySelector("img");
+      if (scan.getAttribute("src") !== cert.path) scan.src = cert.path;
+      scan.alt = title + cert.level + "证书";
       if (changed && !reduced.matches && spread.animate) {
         spread.getAnimations().forEach(animation => animation.cancel());
         spread.animate([{opacity:.65, transform:"translateY(4px)"}, {opacity:1, transform:"none"}],
@@ -67,7 +51,7 @@ function addAwardPairs(container, certificates, openScan) {
 
   function init() {
     const records=window.designHonorRecords || [], certs=window.designCertificates || [];
-    if(!records.length) return;
+    if(!records.length || !certs.length) throw new Error("honor archive data missing");
     const map=[
       ["graduate",/优秀毕业生/],["campus",/学年荣誉|学校荣誉|校级|奖学金|优秀学生|三好学生/],
       ["dgs",/大广赛|大学生广告艺术大赛/],["academy",/学院奖/],
@@ -96,14 +80,13 @@ function addAwardPairs(container, certificates, openScan) {
       return d(b).localeCompare(d(a));
     });
     root.setAttribute("aria-labelledby","honors-title");
-    root.innerHTML=`<div class="honor-heading"><div><p class="eyebrow"><i></i> SELECTED HONORS</p><h2 id="honors-title">荣誉档案 <span lang="en">honors</span></h2></div><button class="honor-switch" type="button" aria-expanded="false" aria-controls="honor-records"></button></div>
-      <div class="award-feature" role="group" aria-label="代表作品与获奖凭证"></div>
-      <div class="honor-tools" hidden><label>按年份<select aria-label="筛选荣誉年份"></select></label><label>检索荣誉<input type="search" placeholder="作品名、赛事或奖项"></label><span class="honor-count" aria-live="polite"></span></div>
-      <ul class="honor-records" id="honor-records"></ul><div class="honor-more-scans" hidden><h3>其他证书</h3><div class="honor-scan-groups"></div></div>
+    const recordsList = root.querySelector("#honor-records");
+    recordsList.insertAdjacentHTML("beforebegin", `<div class="honor-tools" hidden><label>按年份<select aria-label="筛选荣誉年份"></select></label><label>检索荣誉<input type="search" placeholder="作品名、赛事或奖项"></label><span class="honor-count" aria-live="polite"></span></div>`);
+    recordsList.insertAdjacentHTML("afterend", `<div class="honor-more-scans" hidden><h3>其他证书</h3><div class="honor-scan-groups"></div></div>
       <button class="honor-fold" type="button" hidden>收起档案</button>
       <dialog class="honor-viewer" aria-labelledby="honor-gallery-title"><header class="honor-dialog-head"><div><span class="honor-dialog-type">证书档案</span><h3 id="honor-gallery-title"></h3><p class="honor-current-detail" aria-live="polite"></p></div><button class="honor-close" type="button">关闭</button></header>
         <div class="honor-screen" tabindex="0" aria-label="证书图像"><img alt=""><span class="honor-error" role="status" hidden>这张证书未能载入。</span></div>
-        <div class="honor-caption"><label class="honor-jump"><span>当前证书</span><select aria-label="跳至同组其他证书"></select></label><div class="honor-page-nav"><button type="button" class="honor-prev">上一张</button><span role="status" class="honor-position"></span><button type="button" class="honor-next">下一张</button></div></div></dialog>`;
+        <div class="honor-caption"><label class="honor-jump"><span>当前证书</span><select aria-label="跳至同组其他证书"></select></label><div class="honor-page-nav"><button type="button" class="honor-prev">上一张</button><span role="status" class="honor-position"></span><button type="button" class="honor-next">下一张</button></div></div></dialog>`);
     const $=s=>root.querySelector(s);
     const sw=$(".honor-switch"), tools=$(".honor-tools"), year=tools.querySelector("select"),
       search=tools.querySelector("input"), list=$(".honor-records"),extra=$(".honor-more-scans"),
@@ -155,7 +138,7 @@ function addAwardPairs(container, certificates, openScan) {
       const found=expanded?rows.filter(r=>(!year.value||year.value===r.year)&&needle(r.date+" "+r.title+" "+r.level)):defaults;
       for(const row of found) {
         const item=document.createElement("li"),desc=document.createElement("div"),date=textEl("span",row.date);
-        date.className="honor-date";desc.append(textEl("h3",row.title),textEl("p",row.level));item.append(date,desc);
+        item.dataset.family=row.family;date.className="honor-date";desc.append(textEl("h3",row.title),textEl("p",row.level));item.append(date,desc);
         const files=groups.get(row.family);if(files?.length)item.append(galleryButton("查看同组证书",files,row));
         list.append(item);
       }
@@ -205,6 +188,7 @@ function addAwardPairs(container, certificates, openScan) {
       if(location.hash === "#honors") showAll(false);
       if(location.hash === "#honor-records") showAll(true);
     });
-    showAll(openRequested);
+    showAll(location.hash === "#honor-records");
   }
-})();
+  init();
+};

@@ -2,6 +2,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   let projects = [];
+  let search = () => [];
   let project = null;
   let currentPage = 0;
   let screenWidth = 0;
@@ -21,6 +22,10 @@
       covers.unobserve(image);
     }
   },{rootMargin:"320px 0px"}) : null;
+  for (const image of $("grid").querySelectorAll("img[data-cover]")) {
+    if (covers) covers.observe(image);
+    else {image.loading = "lazy"; image.src = image.dataset.cover;}
+  }
 
   function node(tag, className, text) {
     const item = document.createElement(tag);
@@ -55,7 +60,7 @@
       $("forget-work").setAttribute("aria-label","移除《" + item.title + "》的阅读记录");
     }
     const pages = new Map(entries.map(entry => [entry.id,entry.page]));
-    for (const link of $("grid").querySelectorAll("a[data-project]")) {
+    for (const link of $("grid").querySelectorAll(".project[data-project]")) {
       link.dataset.savedPage = pages.get(link.dataset.project) || "";
       cardDestination(link);
     }
@@ -63,14 +68,17 @@
 
   function showGrid() {
     covers?.disconnect();
-    const words = $("query").value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    const entries = projects.filter(item => {
-      const matchesCategory = category === "全部" || item.category === category;
-      const searchable = (item.title + " " + item.category).toLocaleLowerCase();
-      return matchesCategory && words.every(word => searchable.includes(word));
-    });
+    const query = $("query").value.trim();
+    const matches = search(query);
+    const entries = matches.filter(({item}) => category === "全部" || item.category === category);
+    $("clear-query").hidden = !query;
     $("no-matches").hidden = entries.length > 0;
-    const cards = entries.map(item => {
+    if (!entries.length) {
+      $("no-match-message").textContent = (category === "全部" ? "目录中" : "「" + category + "」中") + "没有找到“" + query + "”";
+      $("reset-search").dataset.expand = String(matches.length > 0);
+      $("reset-search").textContent = matches.length ? "在全部分类查看 " + matches.length + " 项结果" : "清除搜索";
+    }
+    const cards = entries.map(({item,page,detail}) => {
       const link = node("a", "project");
       link.href = address(item.id);
       link.dataset.project = item.id;
@@ -86,11 +94,23 @@
       const foot = node("div", "card-foot");
       foot.append(node("h2", "", item.title), node("span", "", item.pages.length + " 页"), node("small", "saved-page"));
       link.append(mount, foot, node("p", "card-category", item.category));
-      return window.prepareBoardPeek?.(link, item) || link;
+      const card = window.prepareBoardPeek?.(link, item) || link;
+      if (!page) return card;
+      const result = node("a","match-sheet");
+      result.href = address(item.id,page);
+      result.dataset.project = item.id;
+      result.setAttribute("aria-label","翻至《" + item.title + "》第 " + page + " 页，" + detail);
+      const arrow = node("i","","→");
+      arrow.setAttribute("aria-hidden","true");
+      result.append(node("span","match-page","第 " + page + " 页"),node("span","",detail),arrow);
+      if (card !== link) { card.append(result);return card; }
+      const group = node("article","board-peek");
+      group.append(link,result);
+      return group;
     });
     $("grid").replaceChildren(...cards);
     refreshReading();
-    $("total").textContent = entries.length + " 项作品";
+    $("total").textContent = entries.length + (query ? " 项结果" : " 项作品");
     for (const button of $("filters").children) {
       button.setAttribute("aria-pressed", String(button.textContent === category));
     }
@@ -107,7 +127,7 @@
   }
   function catalogSnapshot(link) {
     const kind = !link ? null : link.id === "resume-work" ? "resume"
-      : link.closest("#board-deck") ? (link.matches(".bd-sheet") ? "sheet" : "featured") : "grid";
+      : link.matches(".match-sheet") ? "match" : link.closest("#board-deck") ? (link.matches(".bd-sheet") ? "sheet" : "featured") : "grid";
     return {
       category, query:$("query").value, y:scrollY, deck:document.querySelector(".bd-open")?.dataset.project,
       anchor:link && {id:link.dataset.project, kind, top:link.getBoundingClientRect().top}
@@ -150,7 +170,8 @@
       if (anchor.kind === "resume" && !$("resume-strip").hidden && $("resume-work").dataset.project === anchor.id) target = $("resume-work");
       if (anchor.kind === "featured") target = document.querySelector(".bd-open");
       if (anchor.kind === "sheet") target = deck[slot];
-      if (!target) target = [...$("grid").querySelectorAll("a[data-project]")].find(link => link.dataset.project === anchor.id);
+      if (anchor.kind === "match") target = [...$("grid").querySelectorAll(".match-sheet")].find(link => link.dataset.project === anchor.id);
+      if (!target) target = [...$("grid").querySelectorAll(".project")].find(link => link.dataset.project === anchor.id);
       if (!target) target = $("index-title");
     }
     let y = Number.isFinite(state.y) ? state.y : 0;
@@ -262,6 +283,7 @@
     project = projects.find(item => item.id === id) || null;
     $("reader").hidden = !project;
     $("catalog").hidden = Boolean(project);
+    document.documentElement.classList.remove("board-opening-work");
     ++generation;
     $("status").textContent = "";
     $("retry").hidden = true;
@@ -278,6 +300,7 @@
     }
     currentPage = Math.min(project.pages.length, Math.max(1, Number.parseInt(page,10) || 1)) - 1;
     document.title = project.title + " · 何星霆作品展板";
+    $("back").textContent = history.state?.boardSearch ? "返回搜索结果" : "返回展板目录";
     $("category").textContent = project.category;
     $("project-title").textContent = project.title;
     $("page-select").replaceChildren(...project.pages.map((_, i) => new Option((i+1) + " / " + project.pages.length, String(i))));
@@ -291,17 +314,17 @@
   }
   $("catalog").addEventListener("click", e => {
     const link = e.target.closest("a[data-project]");
-    if (!link || !primaryClick(e)) return;
+    if (!catalogMounted || !link || !primaryClick(e)) return;
     e.preventDefault();
     saveCatalog(link);
-    history.pushState({boardDepth:1}, "", link.hash);
+    history.pushState({boardDepth:1,boardSearch:!!$("query").value.trim()}, "", link.hash);
     route();
   });
   $("related-work").addEventListener("click", e => {
     if (!primaryClick(e)) return;
     e.preventDefault();
     const depth = history.state?.boardDepth;
-    history.pushState({boardDepth:Number.isInteger(depth) && depth > 0 ? depth + 1 : 0}, "", e.currentTarget.hash);
+    history.pushState({boardDepth:Number.isInteger(depth) && depth > 0 ? depth + 1 : 0,boardSearch:history.state?.boardSearch}, "", e.currentTarget.hash);
     route();
   });
   $("forget-work").addEventListener("click", () => {
@@ -310,12 +333,22 @@
     if ($("resume-strip").hidden) $("index-title").focus({preventScroll:true});
   });
   $("grid").addEventListener("board-preview-page", e => cardDestination(e.target));
-  $("query").addEventListener("input", () => {showGrid();saveCatalog(null);});
-  $("reset-search").addEventListener("click", () => {
-    $("query").value = "";
-    category = "全部";
+  function searchChanged() {
     showGrid();
     saveCatalog(null);
+  }
+  $("query").addEventListener("input",e => {if (!e.isComposing) searchChanged();});
+  $("query").addEventListener("compositionend",searchChanged);
+  function clearQuery() {
+    $("query").value = "";
+    searchChanged();
+    $("query").focus({preventScroll:true});
+  }
+  $("clear-query").addEventListener("click",clearQuery);
+  $("reset-search").addEventListener("click", () => {
+    if ($("reset-search").dataset.expand !== "true") {clearQuery();return;}
+    category = "全部";
+    searchChanged();
     $("query").focus({preventScroll:true});
   });
   function backToCatalog(e) {
@@ -384,9 +417,12 @@
       projects = data.projects;
       screenWidth = Number(data.screenWidth) || 0;
       if (!projects.length) throw Error();
+      search = window.makeBoardSearch(projects);
+      $("query").disabled = false;
       route();
     } catch {
-      $("status").textContent = "展板目录暂时未能载入。";
+      document.documentElement.classList.remove("board-opening-work");
+      $("status").textContent = "互动目录暂时未能载入，仍可翻阅上方展板。";
       $("retry").hidden = false;
     }
   }

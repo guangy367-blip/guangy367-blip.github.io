@@ -12,8 +12,9 @@
   };
   const entries = [...cards.querySelectorAll(".card")].map(card=>{
     const key = new URL(card.href).searchParams.get("p");
+    const plate=card.querySelector("template.index-image")?.content.querySelector("img") || card.querySelector("img");
     return {key, card, url:card.href, title:card.querySelector("h3").textContent.trim(),
-      english:card.querySelector(".card-en").textContent.trim(), alt:card.querySelector("img").alt, action:actions[key]};
+      english:card.querySelector(".card-en").textContent.trim(), alt:plate?.alt||"", plate, action:actions[key]};
   });
   if (!entries.length || entries.some(item=>!item.action)) return;
   const reduce = matchMedia("(prefers-reduced-motion:reduce)");
@@ -73,7 +74,7 @@
     image.srcset=`media/index-object-${entry.key}-s.webp ${small}w, media/index-object-${entry.key}.webp ${large}w`;
     image.src="media/index-object-"+entry.key+".webp";
     const ready=image.decode().catch(()=>{
-      image.removeAttribute("srcset");image.src=entry.card.querySelector("img").currentSrc||entry.card.querySelector("img").src;
+      image.removeAttribute("srcset");image.src=new URL(entry.plate.getAttribute("src"), document.baseURI).href;
       return image.decode();
     }).then(()=>image);
     images.set(entry.key,ready);return ready;
@@ -100,6 +101,12 @@
     if(id!==token)return;
     table.removeAttribute("aria-busy");
   }
+  function showPlates(){
+    for(const {card} of entries){
+      const source=card.querySelector("template.index-image");
+      if(source)source.replaceWith(source.content.cloneNode(true));
+    }
+  }
   function setMode(value){
     if(!modes.some(b=>b.dataset.view===value)||value===mode)return;
     clearTimeout(hoverTimer);token++;
@@ -108,6 +115,7 @@
     cards.classList.toggle("list",value==="list");
     modes.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.view===value)));
     if(objects)choose(requested,false);
+    else if(near)showPlates();
     if(before&&!reduce.matches)(objects?table:cards).animate?.([{opacity:.56,translate:"0 5px"},{opacity:1,translate:"0 0"}],{duration:260,easing:"ease-out"});
     remember();
   }
@@ -140,7 +148,7 @@
   label(selection,false);
   setMode(modes.some(b=>b.dataset.view===fromHistory?.mode)?fromHistory.mode:"proof");
   if("IntersectionObserver" in window){
-    const watch=new IntersectionObserver(rows=>{if(rows.some(r=>r.isIntersecting)){near=true;if(mode==="proof")choose(requested,false);watch.disconnect();}},{rootMargin:"300px"});
+    const watch=new IntersectionObserver(rows=>{if(rows.some(r=>r.isIntersecting)){near=true;if(mode==="proof")choose(requested,false);else showPlates();watch.disconnect();}},{rootMargin:"300px"});
     watch.observe(section);
-  }else{near=true;if(mode==="proof")choose(requested,false);}
+  }else{near=true;if(mode==="proof")choose(requested,false);else showPlates();}
 })();

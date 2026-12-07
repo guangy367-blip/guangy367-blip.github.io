@@ -120,3 +120,52 @@ a.channel-title:is(:focus-visible,:hover){text-decoration:underline;text-underli
  .calling-actions .calling-project{margin:0}
  #contact #copy-status{align-self:start;font-size:12px;line-height:1.4}
 }
+
+/* Keep the portrait inside its grid track at the tablet breakpoint. */
+#profile .profile-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,4.75vw,80px);align-items:start}
+#profile .portrait{width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:4/4.65}
+#profile .portrait img{inset:auto 4% 0;width:92%;height:94%}
+#profile .bio,#profile dd,.channel-link{min-width:0}
+#profile .bio-intro,#profile dd,.channel-link .channel-description{overflow-wrap:anywhere}
+#profile .bio dl>div{grid-template-columns:max-content minmax(0,1fr)}
+#profile .bio dt{white-space:nowrap}
+#profile .profile-actions>*{min-height:44px}
+#profile .resume-kicker{margin:0 0 .75rem;color:#c4c1b7;font-size:.9375rem;line-height:1.5}
+#profile .bio h2{margin-top:0}
+.account-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.4rem}
+.account-line textarea,#contact .calling-mail textarea.mail{resize:none;display:block;min-width:0;width:100%;padding:.2em 0;line-height:1.45;border:0;background:transparent;box-shadow:none;field-sizing:content;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+.account-line textarea{color:#f1ebdf;font-family:var(--sans,Arial,sans-serif);font-size:.875rem;font-variant-numeric:tabular-nums}
+.channel-link textarea:focus-visible,#contact textarea:focus-visible{outline:2px solid #bb987f;outline-offset:2px}
+#contact .calling-mail{display:flex;flex-wrap:wrap;gap:.3em .7em}
+#contact .calling-mail textarea.mail{width:auto;flex:1 1 15ch;color:#322f28;font:500 clamp(1rem,2.5vw,1.1875rem)/1.45 Arial,sans-serif}
+#contact .calling-mail button{margin-inline-start:auto}
+#contact .calling-body{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5em}
+#contact .calling-body>div{flex:1 1 9em;min-width:0}
+#contact .calling-body h2{word-break:keep-all}
+#contact .calling-head{flex-wrap:wrap}
+@media(max-width:960px){
+ .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .channel-link.redbook{grid-column:1/-1}
+ .channel-link+.channel-link{border-left:0;border-top:1px solid #413e36}
+ .channel-link.zcool{border-left:1px solid #413e36}
+}
+@media(max-width:700px){
+ #profile .profile-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,26%);column-gap:15px;row-gap:0;align-items:center}
+ #profile .bio{display:contents}
+ #profile .portrait{grid-column:2;grid-row:1/3;aspect-ratio:4/5;align-self:center}
+ #profile .resume-kicker{grid-column:1;grid-row:1;align-self:end;margin:0}
+ #profile .bio h2{grid-column:1;grid-row:2;align-self:start;margin:.25em 0 0}
+ #profile .bio>:is(.discipline,.bio-intro,dl,.offers,.profile-actions){grid-column:1/-1}
+ #profile .discipline{margin-top:1rem}
+}
+@media(max-width:560px){
+ .channel-grid{grid-template-columns:minmax(0,1fr)}
+ .channel-link.zcool{border-left:0}
+ .account-line textarea{font-size:1rem}
+}
+.copy-fit{display:block;position:relative;min-width:0;text-align:start}
+.copy-fit::before{content:attr(data-value) " ";visibility:hidden;display:block;padding:.2em 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.account-line .copy-fit{font:.875rem/1.45 var(--sans,Arial,sans-serif);font-variant-numeric:tabular-nums}
+#contact .calling-mail .copy-fit{flex:1 1 15ch;font:500 clamp(1rem,2.5vw,1.1875rem)/1.45 Arial,sans-serif}
+.account-line .copy-fit textarea,#contact .calling-mail .copy-fit textarea.mail{position:absolute;inset:0;width:100%;height:100%;font:inherit;letter-spacing:inherit}
+@media(max-width:560px){.account-line .copy-fit{font-size:1rem}}

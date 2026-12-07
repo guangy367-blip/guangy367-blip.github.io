@@ -92,3 +92,29 @@ body.honor-modal-open{overflow:hidden}
  .award-paper{height:clamp(128px,39vw,210px);padding:6px}
  .award-caption{min-height:38px}
 }
+
+.honor-heading{align-items:baseline;flex-wrap:wrap;gap:.75rem 1.5rem}
+#honors h2{margin:0}
+.honor-records li>div,.honor-tools label{min-width:0}
+.honor-records h3,.honor-records p,.award-event{overflow-wrap:anywhere}
+.honor-tools label{flex-wrap:wrap}
+.honor-tools input,.honor-tools select{max-width:100%}
+.honor-viewer [role=status]{overflow-wrap:anywhere}
+@media(min-width:701px) and (max-width:900px){
+ .award-feature{grid-template-columns:minmax(0,1fr);gap:18px}
+ .award-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end;padding:0}
+ .award-year,.award-rank,.award-event{grid-column:1;margin:0}
+ .award-select{grid-column:2;grid-row:2/4;justify-content:flex-end}
+ .award-spread{gap:16px}
+ .award-paper{height:clamp(200px,28vw,256px);padding:12px}
+}
+@media(max-width:700px){
+ .award-rank{text-wrap:balance}
+ .honor-heading .honor-switch{min-height:44px}
+ .honor-records .honor-scans{min-height:36px;max-width:100%;justify-self:start}
+ .honor-tools label{width:min(100%,24em)}
+ .honor-tools :is(input,select){width:auto;flex:1 1 8em;min-width:0}
+ .honor-jump{flex-wrap:wrap}
+ .honor-jump select{flex:1 1 9em}
+}
+
