@@ -4,6 +4,7 @@
   let projects = [];
   let project = null;
   let currentPage = 0;
+  let screenWidth = 0;
   let category = "全部";
   let generation = 0;
   let catalogMounted = false;
@@ -12,6 +13,14 @@
   const reading = window.boardReadingMemory;
   const baseTitle = document.title;
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const covers = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const image = entry.target;
+      image.src = image.dataset.cover;
+      covers.unobserve(image);
+    }
+  },{rootMargin:"320px 0px"}) : null;
 
   function node(tag, className, text) {
     const item = document.createElement(tag);
@@ -53,6 +62,7 @@
   }
 
   function showGrid() {
+    covers?.disconnect();
     const words = $("query").value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     const entries = projects.filter(item => {
       const matchesCategory = category === "全部" || item.category === category;
@@ -68,9 +78,10 @@
       const image = new Image();
       image.alt = "";
       image.draggable = false;
-      image.loading = "lazy";
       image.decoding = "async";
-      image.src = item.cover || item.pages[0].src;
+      image.dataset.cover = item.cover || item.pages[0].src;
+      if (covers) covers.observe(image);
+      else {image.loading = "lazy";image.src = image.dataset.cover;}
       mount.append(image);
       const foot = node("div", "card-foot");
       foot.append(node("h2", "", item.title), node("span", "", item.pages.length + " 页"), node("small", "saved-page"));
@@ -155,14 +166,38 @@
     if (siblings.length < 2) return null;
     return siblings[(siblings.indexOf(item) + 1) % siblings.length];
   }
+  function useReadingSize(entry) {
+    return screenWidth > 0 && screenWidth < entry.width &&
+      Math.ceil($("sheet").clientWidth * (devicePixelRatio || 1)) <= screenWidth;
+  }
   async function drawPage() {
     const token = ++generation;
     const entry = project.pages[currentPage];
     const image = new Image();
+    const art = $("art");
+    const compact = useReadingSize(entry);
+    const changed = art.dataset.sheet !== entry.src;
+    if (changed) {
+      art.dataset.sheet = entry.src;
+      art.width = compact ? screenWidth : entry.width;
+      art.height = Math.round(art.width * entry.height / entry.width);
+    }
+    let complete = false;
+    const draftTimer = changed && setTimeout(() => {
+      if (token !== generation || complete) return;
+      const draft = new Image();
+      draft.onload = () => {
+        if (token === generation && !complete) art.getContext("2d").drawImage(draft,0,0,art.width,art.height);
+      };
+      draft.src = entry.thumb || entry.src.replace(/\/([^/]+)$/, "/thumb/$1");
+    },250);
     const label = project.title + " · 第 " + (currentPage + 1) + " 页";
     $("art").setAttribute("aria-label", label);
+    $("art").setAttribute("aria-describedby",entry.note ? "caption note-copy" : "caption");
     window.boardReaderCurrent?.(currentPage);
     $("caption").textContent = entry.title || label;
+    $("plate-note").hidden = !entry.note;
+    $("note-copy").textContent = entry.note || "";
     $("sheet").setAttribute("aria-busy", "true");
     $("page-select").selectedIndex = currentPage;
     $("prev").disabled = currentPage === 0;
@@ -179,20 +214,28 @@
     try {
       await new Promise((resolve, reject) => {
         image.onload = resolve;
-        image.onerror = reject;
-        image.src = entry.src;
+        image.onerror = () => {
+          if (compact && !image.src.endsWith("/" + entry.src)) {
+            image.onerror = reject;
+            image.src = entry.src;
+          } else reject();
+        };
+        image.src = compact ? entry.src.replace(/\/([^/]+)$/, "/screen/$1") : entry.src;
       });
       if (token !== generation) return;
-      $("art").width = entry.width;
-      $("art").height = entry.height;
+      complete = true;
+      clearTimeout(draftTimer);
+      $("art").width = image.naturalWidth;
+      $("art").height = image.naturalHeight;
       const context = $("art").getContext("2d");
-      context.drawImage(image, 0, 0, entry.width, entry.height);
+      context.drawImage(image, 0, 0);
       reading.mark(project,currentPage+1);
       window.boardReaderPainted?.();
+      if (image.naturalWidth < entry.width && !useReadingSize(entry)) {
+        requestAnimationFrame(() => {if (token === generation) drawPage();});
+      }
     } catch {
       if (token !== generation) return;
-      $("art").width = entry.width;
-      $("art").height = entry.height;
       $("status").textContent = "本页暂时未能载入。";
       $("retry").hidden = false;
     } finally {
@@ -312,6 +355,15 @@
   $("prev").addEventListener("click", () => goTo(currentPage - 1));
   $("next").addEventListener("click", () => goTo(currentPage + 1));
   $("page-select").addEventListener("change", e => goTo(Number(e.target.value)));
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!project || $("sheet").getAttribute("aria-busy") === "true" || !$("retry").hidden) return;
+      const entry = project.pages[currentPage];
+      if ($("art").width < entry.width && !useReadingSize(entry)) drawPage();
+    },180);
+  },{passive:true});
   document.addEventListener("keydown", e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {e.preventDefault();return;}
     if (!project || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.target.closest("select,input,textarea")) return;
@@ -326,10 +378,11 @@
   window.addEventListener("hashchange", () => {if(projects.length) route();});
   async function loadCatalog() {
     try {
-      const response = await fetch("boards/catalog.json?v=1207");
+      const response = await fetch("boards/catalog.json?v=screen10");
       if (!response.ok) throw Error();
       const data = await response.json();
       projects = data.projects;
+      screenWidth = Number(data.screenWidth) || 0;
       if (!projects.length) throw Error();
       route();
     } catch {

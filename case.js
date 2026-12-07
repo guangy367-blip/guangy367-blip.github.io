@@ -3,11 +3,24 @@
   const $ = id => document.getElementById(id);
   const catalog = window.catalog || {};
   const playNames = {monkey:"磁吸猴山",cabinet:"拉开抽屉",beasts:"为瑞兽配愿",dufu:"抽纸起风"};
+  // Crop centres and widths are percentages of the existing original plates.
   const workshopPages = {
-    monkey:{chapter:5, image:"play-hanger.webp", action:"把灵猴挂上山石"},
-    cabinet:{chapter:6, image:"caseplay-thief.webp", action:"开一次抽屉，找出小贼"},
-    beasts:{chapter:9, image:"caseplay-qilin.webp", action:"给瑞兽配一枚祝愿牌"},
-    dufu:{chapter:4, image:"caseplay-cottage.webp", action:"从屋顶抽出一张诗"}
+    monkey:{chapter:3, question:"灵猴怎样挂上山石？", action:"亲手摆一座猴山", views:[
+      {page:5,crop:[31.8,82.3,55],label:"看磁扣",copy:"山石的凹面和灵猴背部各嵌着一枚圆形磁扣。",alt:"并排的两个局部，灰色山石和红色猴背各有一个圆形磁扣"},
+      {page:6,crop:[66,57,43.4],label:"看落点",copy:"五种猴姿分落在石眼与山腰，换个位置便是另一种组合。",alt:"红色灵猴从太湖石的石眼探出，或伸手攀住山腰"}
+    ]},
+    cabinet:{chapter:2, question:"抽屉是怎样变成舞台的？", action:"开一次抽屉", views:[
+      {page:7,crop:[34.3,82.7,29],label:"看拉环",copy:"手指穿过铜环，向外拉动木质前板。",alt:"木纹前板上的金色圆环和花形五金底座"},
+      {page:7,crop:[68.3,23.5,60],label:"看开柜",copy:"抽屉拉开，四位小官并排露面，各自的姿态成了一出小戏。",alt:"拉开的木抽屉里，并排站着蓝袍、红袍、黄袍与打瞌睡的四位小官"}
+    ]},
+    beasts:{chapter:3, question:"瑞兽在手里怎么玩？", action:"给瑞兽配一枚祝愿牌", views:[
+      {page:9,crop:[79.9,19.6,39.2],label:"摸一摸",copy:"手掌托住小麒麟圆润的身体，指尖轻触头顶的独角。",alt:"一双手托住白色小麒麟，食指触到青绿色独角"},
+      {page:9,crop:[61.7,60.4,76],label:"换一枚",copy:"翻起小龙，底面露出磁座，正好接住手里的「自在」祝愿牌。",alt:"小龙露出底部的圆形磁座，一只手拿着自在祝愿牌准备吸附"}
+    ]},
+    dufu:{chapter:2, question:"屋顶上的风从哪里来？", action:"亲手抽一张纸", views:[
+      {page:4,crop:[78,45.5,43.8],label:"开盖补纸",copy:"把茅顶整个提起，下面的内腔刚好收进一叠纸巾。",alt:"屋顶被提起，露出小屋里盛放纸巾的内腔"},
+      {page:4,crop:[24.6,46,45],label:"轻抽即取",copy:"从杜甫身旁的屋脊抽出纸巾，薄纸被手指带起，像一阵秋风。",alt:"一只手从茅屋顶上提起一张纸巾，杜甫伏在开口旁"}
+    ]}
   };
   const order = ["monkey", "cabinet", "beasts", "dufu"].filter(key => catalog[key]?.sections?.length);
   if (!order.length) { $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
@@ -48,6 +61,91 @@
       e.preventDefault();jump(index, true);
     });
   }
+  function workshopProof(key, work, start) {
+    const sample=workshopPages[key];
+    const panel=node("section","case-proof");
+    panel.dataset.proof=key;
+    const question=node("h2","proof-question",sample.question);
+    question.id=key+"-proof-title";
+    panel.setAttribute("aria-labelledby",question.id);
+    const photo=node("div","proof-photo");
+    photo.id=key+"-proof-photo";
+    const notes=node("div","proof-notes");
+    const choices=node("div","proof-choices");
+    choices.setAttribute("role","group");
+    choices.setAttribute("aria-label","选择要看的动作");
+    const caption=node("p","proof-caption");
+    caption.setAttribute("aria-live","polite");
+    caption.setAttribute("aria-atomic","true");
+    const source=node("a","proof-source");
+    const action=node("a","chapter-workshop",sample.action+" ↗");
+    action.href="case-play.html?p="+key+"&from="+sample.chapter;
+    const buttons=[], images=[];
+    let selected=-1, requested=0;
+    function select(index) {
+      requested=index;
+      const ready=images[index].complete && images[index].naturalWidth>0;
+      photo.setAttribute("aria-busy",String(!ready));
+      if(selected===index)return;
+      if(selected!==-1 && !ready)return;
+      selected=index;
+      const view=sample.views[index];
+      buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(index===i)));
+      images.forEach((img,i)=>{
+        img.classList.toggle("on",index===i);
+        img.setAttribute("aria-hidden",String(index!==i));
+      });
+      caption.textContent=view.copy;
+      source.textContent="原展板 · "+work.sections[view.page-1].title+" ↗";
+      source.href=route(key,view.page).href;
+    }
+    sample.views.forEach((view,i)=>{
+      const info=work.sections[view.page-1].images[0];
+      const [cx,cy,width]=view.crop;
+      const img=node("img","proof-print");
+      img.width=info.w;img.height=info.h;img.alt=view.alt;img.draggable=false;
+      img.loading="lazy";img.decoding="async";
+      img.style.width=(10000/width)+"%";
+      img.style.transform="translate("+(-cx)+"%,"+(-cy)+"%)";
+      if(info.small){
+        img.sizes="(max-width:680px) "+Math.round(10000/width)+"vw, "+Math.round(50000/width)+"px";
+        img.srcset=info.small+" 720w, "+info.src+" "+info.w+"w";
+      }
+      img.addEventListener("load",()=>{if(requested===i)select(i)});
+      img.addEventListener("error",()=>{
+        if(info.small && img.srcset){
+          img.removeAttribute("srcset");
+          img.src=info.small;
+        } else if(requested===i){
+          photo.setAttribute("aria-busy","false");
+        }
+      });
+      img.src=info.src;
+      photo.append(img);images.push(img);
+      const button=node("button","",view.label);
+      button.type="button";
+      button.setAttribute("aria-controls",photo.id);
+      button.addEventListener("click",()=>select(i));
+      button.addEventListener("keydown",e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+        e.preventDefault();
+        const next=e.key==="Home"?0:e.key==="End"?buttons.length-1:1-i;
+        select(next);
+        buttons[next].focus();
+      });
+      choices.append(button);buttons.push(button);
+    });
+    source.addEventListener("click",e=>{
+      if(e.button||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+      e.preventDefault();
+      jump(start+sample.views[selected].page-1,true);
+      $("reader").focus({preventScroll:true});
+    });
+    const links=node("div","proof-links");
+    links.append(action,source);
+    notes.append(question,choices,caption,links);panel.append(photo,notes);select(0);
+    return panel;
+  }
   function loadImage(record) {
     if (record.loaded) return;
     record.loaded = true;
@@ -85,19 +183,7 @@
       }
       const workshop = workshopPages[key];
       if (number === workshop.chapter) {
-        const invitation = node("a","chapter-workshop");
-        invitation.href = "case-play.html?p="+key+"&from="+number;
-        const piece = node("img");
-        piece.alt = "";
-        piece.draggable = false;
-        piece.loading = "lazy";
-        piece.src = "media/"+workshop.image;
-        const copy = node("span");
-        copy.append(node("small","","作品互动"),node("strong","",workshop.action));
-        const arrow = node("i","","↗");
-        arrow.setAttribute("aria-hidden","true");
-        invitation.append(piece,copy,arrow);
-        entry.append(invitation);
+        entry.append(workshopProof(key, work, start));
       }
       entries.push({key,number,entry,link,firstPlate,title:section.title});
       $("pages").append(entry);

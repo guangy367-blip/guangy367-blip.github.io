@@ -41,7 +41,14 @@ footer{margin:clamp(45px,6vw,85px) auto 0;padding-block:20px;border-top:1px soli
 .end-of-work a{min-height:44px;padding:8px 0;display:inline-flex;align-items:center}
 .end-of-work .catalog-return{flex:none;color:var(--dim);font-size:13px}
 #related-work{justify-content:flex-end;gap:5px 12px;flex-wrap:wrap;text-align:end}
+#project-title:focus,#index-title:focus{outline:0}
+#plate-note{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:22px;max-width:52em;margin:24px auto 0;border-top:1px solid var(--rule);padding:17px 0 5px}
+#note-heading{margin:0;padding-top:3px;font-size:13px;font-weight:500;color:var(--dim)}
+#note-copy{font-size:16px;line-height:1.85;color:#e2e2df;text-wrap:pretty}
 @media(max-width:600px){
+ #sheet{margin-inline:calc(8px - var(--gutter))}
+ #plate-note{grid-template-columns:minmax(0,1fr);gap:5px;margin-top:15px;padding-top:12px}
+ #note-copy{font-size:16px;line-height:1.8}
  #resume-strip{gap:6px}
  #resume-work{display:grid;grid-template-columns:1fr auto;column-gap:9px}
  #resume-work>span:first-child{grid-column:1}

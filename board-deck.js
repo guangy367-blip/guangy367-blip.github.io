@@ -60,6 +60,7 @@
     const sheets = [];
     const buttons = [];
     const refine = [];
+    const prints = [];
     let noteMotion = null;
     const reducedMotion = matchMedia("(prefers-reduced-motion:reduce)");
     for (const [i,work] of works.entries()) {
@@ -76,21 +77,26 @@
       thumbnail.fetchPriority = i === 0 ? "high" : "auto";
       thumbnail.src = work.sample.src.replace(/\/([^/]+)$/, "/thumb/$1");
       print.append(thumbnail);
-      let requested = false;
-      refine.push(async () => {
-        if (requested) return;
-        requested = true;
-        try { await thumbnail.decode(); } catch {}
+      refine.push(() => {
+        if (prints[i]) return;
         const full = element("img","bd-full");
+        prints[i] = full;
         full.alt = "";
         full.draggable = false;
         full.decoding = "async";
         full.fetchPriority = "high";
-        full.src = work.sample.src;
-        try {
-          await full.decode();
-          print.append(full);
-        } catch { /* The thumbnail stays visible if the larger image is unavailable. */ }
+        full.sizes = Math.max(1,print.clientWidth) + "px";
+        full.onload = () => { if (!full.isConnected) print.append(full); };
+        full.onerror = () => {
+          if (!full.srcset) return;
+          full.removeAttribute("srcset");
+          full.src = work.sample.src;
+        };
+        const prefix = "boards/featured/" + work.id + "-";
+        const sizes = [480,960,1440].map(width => prefix + width + ".webp " + width + "w");
+        sizes.push(work.sample.src + " " + work.sample.width + "w");
+        full.srcset = sizes.join(",");
+        full.src = prefix + "960.webp";
       });
       sheet.append(print);
       sheet.addEventListener("click", event => {
@@ -164,7 +170,13 @@
     stage.append(intro,stack);
     rail.append(picks,turn);
     desk.append(stage,rail);
-    show(0);
     host.append(desk);
+    show(0);
+    if ("ResizeObserver" in window) new ResizeObserver(() => {
+      prints.forEach((image,i) => {
+        const width = sheets[i].querySelector(".bd-print").clientWidth;
+        if (width) image.sizes = width + "px";
+      });
+    }).observe(stack);
   };
 })();

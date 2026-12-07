@@ -58,9 +58,33 @@
       sealPrint.animate([{opacity:.15,transform:"scale(1.2) rotate(-13deg)"},{opacity:1,transform:"scale(.97) rotate(-6deg)",offset:.65},{transform:"scale(1) rotate(-6deg)"}],{duration:260,easing:"ease-out"});
     }
   });
-  document.querySelector("#copy-email").addEventListener("click",async()=>{
-    try{await navigator.clipboard.writeText("2100391483@qq.com");status.textContent="邮箱已复制";}
-    catch{const range=document.createRange();range.selectNodeContents(box.querySelector(".mail"));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);status.textContent="已选中邮箱，可直接复制";}
+
+  const copyRequests = new WeakMap();
+  document.querySelectorAll("[data-copy]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const field = document.getElementById(button.dataset.copy);
+      const notice = button.closest(".channel-link")?.querySelector(".channel-feedback") || status;
+      const name = field.getAttribute("aria-label") || field.labels?.[0]?.textContent || "内容";
+      const ticket = (copyRequests.get(button) || 0) + 1;
+      copyRequests.set(button, ticket);
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        copied = true;
+      } catch {
+        if (!field.isConnected || field.closest("dialog:not([open])")) return;
+        field.focus({preventScroll:true});
+        field.select();
+        try { copied = document.execCommand("copy"); } catch {}
+      }
+      if (copyRequests.get(button) !== ticket) return;
+      if (copied) {
+        if (document.activeElement === field) button.focus({preventScroll:true});
+        notice.textContent = name + (field.id === "douyin-id" ? "已复制，可粘贴到抖音搜索。" : "已复制");
+      } else {
+        notice.textContent = "已选中" + name + "，可使用系统复制。";
+      }
+    });
   });
   if("IntersectionObserver" in window && !motion.matches){
     const observer=new IntersectionObserver(entries=>{
