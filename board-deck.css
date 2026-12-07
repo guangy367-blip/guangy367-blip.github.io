@@ -1,3 +1,9 @@
+@font-face {
+  font-family:"Exhibit Song";
+  src:url("media/exhibit-song.woff2") format("woff2");
+  font-weight:450;
+  font-display:swap;
+}
 .bd-desk {
   --bd-paper:#d9d8d4;
   --bd-mark:#d3d3cf;
@@ -33,7 +39,7 @@
 .bd-count::after{content:"";display:inline-block;width:1.7em;height:1px;margin-left:.85em;vertical-align:middle;background:#747474}
 .bd-title {
   margin:clamp(14px,1.55vw,28px) 0 clamp(10px,1.2vw,20px);
-  font:400 clamp(42px,5.3vw,105px)/1.09 "Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+  font:450 clamp(42px,5.3vw,105px)/1.09 "Exhibit Song","Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
   letter-spacing:-.05em;
   white-space:nowrap;
 }
@@ -118,7 +124,13 @@
   .bd-sheet[data-slot="1"]:hover,.bd-sheet[data-slot="3"]:hover {filter:grayscale(.72) brightness(.8)}
 }
 @media (max-width:700px) {
-  .bd-desk {margin-bottom:0}
+  @font-face {
+  font-family:"Exhibit Song";
+  src:url("media/exhibit-song.woff2") format("woff2");
+  font-weight:450;
+  font-display:swap;
+}
+.bd-desk {margin-bottom:0}
   .bd-stage {height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;align-items:end}
   .bd-stack {grid-row:1;align-self:stretch;aspect-ratio:1.89;width:100%}
   .bd-sheet {top:50%;left:50%;width:min(86%,61svh);aspect-ratio:1.76}

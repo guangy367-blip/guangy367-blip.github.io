@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .stock{fill:#ede8dc}.wood{fill:#423b30}.thread{fill:#a53e30}.twist{fill:#e7a48a}
+    @media(prefers-color-scheme:dark){
+      .stock{fill:#1b1c18}.wood{fill:#dfd6bd}.thread{fill:#d9755b}.twist{fill:#783e31}
+    }
+    .grain{display:none;fill:none;stroke:#77705c;stroke-width:.28;stroke-linecap:round}
+    @media(min-width:48px){.grain{display:inline}}
+  </style>
+  <rect class="stock" width="32" height="32" rx="6"/>
+  <path id="twig" class="wood" d="M2.5 24.1c4.4-1.7 7.3-3.3 10.8-5.5l-.2-.8 1-.4.7.4 2.9-1.7c1.3-2.3 1.8-4.3 3.3-6.6l3.1-5.2c.4-.7 1.7-.3 1.4.6l-3.3 6.2-1.8 3.3c-.2.5.2.8.7.5 2.3-.9 5.1-2.8 8-4.4.8-.4 1.5.8.8 1.3l-7.4 4.6c-2.6 1.4-4.6 2.2-6.9 3.9l-6.8 4-5.3 2.8c-1.1.5-2.3-2.4-1-3Z"/>
+  <clipPath id="cut"><use href="#twig"/></clipPath>
+  <path class="grain" clip-path="url(#cut)" d="M3.8 24.8c1.4-.8 2.7-1.25 4.2-1.9m1.1-.52c2.2-1.1 3.2-2.1 5.1-3m6.6-5.2c.8-1.6 1.5-3.2 2.6-4.8m-2.2 6.4c1.8-.8 3-1.7 4.4-2.5"/>
+  <path class="thread" d="M16.6 16.1c.4-.6 1.5-.6 2-.2 1.3 1.1 1.9 2.2 1.9 3.2 2.8 1.3 4.4 1.6 7.2 1.6.8 0 .9 1 .1 1.1-2.8.4-4.6 0-7.1-.9.8 2.1 1.9 4.4 3.1 6.6.4.7-.5 1.3-1 .6-1.7-2.4-3-4.5-4.1-7-1.2.6-2.4.3-3.1-.4l-1.5-2.1c-.7-1 .1-2.3 1.2-2.1.2-.5.8-.7 1.3-.4Z"/>
+  <path class="twist" d="M15.4 17.1c1 .3 2.5 2.3 2.3 3.4-1.1-.7-1.8-1.8-2.3-3.4Zm2-1c.9.3 2.2 2.2 2 3.1-1-.6-1.7-1.9-2-3.1Z"/>
+</svg>
+

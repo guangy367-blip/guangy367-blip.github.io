@@ -1,6 +1,8 @@
 #works{overflow-anchor:none}
 #works #cards[hidden],#works .proof-table[hidden]{display:none!important}
 #works .section-head{gap:18px}
+#works .section-head h2{margin:0}
+#works .section-head h2 span{margin-inline-start:clamp(12px,1.4vw,26px)}
 #works .view-switch{display:inline-flex;gap:2px;align-items:center;flex-shrink:0;padding:3px;border:1px solid #484846;background:transparent}
 #works .view-switch button{min-height:38px;padding:6px 14px;white-space:nowrap;border:0;background:none;color:#bdbdb9;font:inherit;font-size:14px}
 #works .view-switch button[aria-pressed=true]{background:#e6e5de;color:#191919}
@@ -12,8 +14,10 @@
 .object-legend{margin-top:12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:#bfbfba;font-size:13px}
 .object-english{font:italic clamp(16px,1.2vw,23px)/1.3 Georgia,serif;text-align:right}
 .object-register{min-width:0}.object-choices{border-top:1px solid #555553}
-.object-choice{display:flex;align-items:baseline;justify-content:space-between;gap:14px;width:100%;min-height:54px;
+.object-choice{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:baseline;gap:clamp(8px,1.15vw,16px);width:100%;min-height:54px;
  border:0;border-bottom:1px solid #3b3b39;padding:clamp(12px,1.25vw,20px) 1px;background:none;text-align:left;color:#a4a4a0;cursor:pointer}
+.object-choice::before{content:"";width:6px;height:6px;align-self:center;background:currentColor;transform:rotate(45deg) scale(.2);opacity:0;transition:transform .18s,opacity .18s}
+.object-choice[aria-pressed=true]::before{transform:rotate(45deg);opacity:1}
 .object-choice span{font:400 clamp(20px,2.08vw,41px)/1.21 "Songti SC","STSong",SimSun,serif;letter-spacing:-.04em}
 .object-choice small{white-space:nowrap;font:400 13px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#aaa9a5}
 .object-choice[aria-pressed=true]{color:#fffef7;border-color:#dad9d2}
@@ -30,12 +34,16 @@
 #works .cards .photo img{object-fit:contain}#works .cards .card:hover .photo img{transform:none}
 @media(max-width:940px){.object-index{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}.object-space{aspect-ratio:1.17}.object-choice{gap:6px}.object-choice small{font-size:12px}}
 @media(max-width:660px){
- #works .section-head{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:16px}
+  #works .section-head{display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-bottom:16px}
+ #works .section-head h2{font-size:clamp(28px,7.6vw,42px)}
+ #works .section-head h2 span{display:none}
+ #works .view-switch button{padding-inline:clamp(8px,2.1vw,14px)}
  #works .view-switch{justify-self:start}.object-index{grid-template-columns:1fr;gap:17px}
  .object-space{aspect-ratio:1.65}.object-space img{height:90%;width:90%}
  .object-legend{margin-top:7px}.object-choice{min-height:44px;padding:9px 2px}
  .object-choice span{font-size:20px}.object-actions{flex-wrap:wrap;row-gap:6px;margin-top:14px}.object-actions a{font-size:14px}
- #works .view-switch button{min-height:38px}
+ #works .view-switch button{min-height:42px}
+ .object-actions a,.object-actions .object-play{min-height:44px}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .object-space img{transition:translate .28s ease-out}.object-door:hover img{translate:0 -3px}
@@ -77,8 +85,5 @@
 
 }
 @media(max-width:590px){
- #works .section-head{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;margin-bottom:24px}
- #works .view-switch[data-proof-ready]{justify-self:start}
- #works .view-switch[data-proof-ready] button{min-height:40px;padding:5px 12px}
  #works .cards.list .card-copy{padding-right:16px}
 }

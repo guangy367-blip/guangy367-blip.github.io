@@ -30,6 +30,9 @@
   const mobile = matchMedia("(max-width:780px)");
   const mobileBar=document.querySelector(".mobile-bar");
   let current = -1, positions = [], frame = 0, lastY = 0;
+  const pages=$("pages");
+  let pageWidth=0,pageHeight=0,viewHeight=0,barHeight=0,compact=mobile.matches;
+  let place=null,navFocus=null;
 
   function node(tag, className, text) {
     const result = document.createElement(tag);
@@ -252,7 +255,38 @@
   }
   function measure() {
     positions = entries.map(({entry}) => entry.getBoundingClientRect().top + window.scrollY);
+    pageWidth=pages.clientWidth;
+    pageHeight=pages.offsetHeight;
+    viewHeight=innerHeight;
+    barHeight=chromeHeight();
   }
+  function chapterSpan(index){
+    return Math.max(1,(positions[index+1]??(positions[0]+pageHeight))-positions[index]);
+  }
+  function remember(index,y){
+    const ratio=(y+barHeight-positions[index])/chapterSpan(index);
+    place={index,ratio:Math.max(0,Math.min(1,ratio))};
+  }
+  function preservePlace(){
+    fitReaderToolbar();
+    if(pageWidth===pages.clientWidth&&pageHeight===pages.offsetHeight&&viewHeight===innerHeight&&barHeight===chromeHeight())return;
+    const wasCompact=compact;
+    compact=mobile.matches;
+    measure();
+    if(!place)return;
+    const {index,ratio}=place;
+    const y=positions[index]+ratio*chapterSpan(index)-barHeight;
+    window.scrollTo({top:Math.max(0,y),behavior:"instant"});
+    lastY=scrollY;
+    if(wasCompact!==compact && navFocus && [document.body,navFocus].includes(document.activeElement)){
+      const chapter=navFocus.id==="section-select"||navFocus.classList.contains("chapter-link");
+      const next=compact?$(chapter?"section-select":"work-select"):chapter?entries[index].link:groups.get(entries[index].key).project.querySelector(".project-link");
+      next.focus({preventScroll:true});
+    }
+  }
+  document.addEventListener("focusin",e=>{
+    navFocus=e.target.matches("#work-select,#section-select,.project-link,.chapter-link")?e.target:null;
+  });
   function mark(index) {
     if (current===index) return;
     const previous = entries[current], record = entries[index], group = groups.get(record.key);
@@ -321,12 +355,15 @@
   }
   function read() {
     frame=0;
+    // A browser can scroll-anchor before delivering its resize notification.
+    // Restore the last chapter against the new print sizes before changing its URL.
+    if(pageWidth!==pages.clientWidth||pageHeight!==pages.offsetHeight||viewHeight!==innerHeight||barHeight!==chromeHeight())preservePlace();
     const y=window.scrollY, top=chromeHeight();
     loadVisible(y,top);
     let lo=chapterAt(y+top+Math.min(100,innerHeight*.12));
     // A short final board can be fully visible before its top reaches the reading line.
     if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1) lo=entries.length-1;
-    mark(lo);setAddress("replaceState",lo);
+    mark(lo);remember(lo,y);setAddress("replaceState",lo);
     const group=groups.get(entries[lo].key);
     const start=positions[group.start], end=positions[group.start+group.count] ?? ($("pages").getBoundingClientRect().bottom+scrollY);
     const span=Math.max(1,end-start-innerHeight+chromeHeight());
@@ -338,7 +375,7 @@
     if(write)setAddress("pushState",index);
     loadImage(plates[rec.firstPlate]);
     const top=Math.max(0,positions[index]-chromeHeight());
-    window.scrollTo({top,behavior:"instant"});lastY=window.scrollY;mark(index);schedule();
+    window.scrollTo({top,behavior:"instant"});lastY=window.scrollY;mark(index);remember(index,lastY);schedule();
   }
   $("work-select").addEventListener("change",()=>jump(groups.get($("work-select").value).start,true));
   $("section-select").addEventListener("change",()=>jump(Number($("section-select").value),true));
@@ -362,15 +399,15 @@
   plates[entries[target].firstPlate].img.fetchPriority="high";
   jump(target,false);
   addEventListener("scroll",schedule,{passive:true});
-  addEventListener("resize",()=>{fitReaderToolbar();measure();schedule()},{passive:true});
+  addEventListener("resize",()=>{preservePlace();schedule()},{passive:true});
   if("ResizeObserver" in window){
     let resizing=0;
     const observer=new ResizeObserver(()=>{
-      if(!resizing)resizing=requestAnimationFrame(()=>{resizing=0;fitReaderToolbar();measure();schedule()});
+      if(!resizing)resizing=requestAnimationFrame(()=>{resizing=0;preservePlace();schedule()});
     });
-    [mobileBar,mobileBar.querySelector(".m-home"),$("mobile-play"),$("work-select")].forEach(node=>observer.observe(node));
+    [pages,mobileBar,mobileBar.querySelector(".m-home"),$("mobile-play"),$("work-select")].forEach(node=>observer.observe(node));
   }
   addEventListener("popstate",()=>jump(resolvedEntry(),false));
-  addEventListener("pageshow",()=>{measure();schedule()});
+  addEventListener("pageshow",()=>{preservePlace();schedule()});
 
 })();

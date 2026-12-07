@@ -73,6 +73,7 @@
     play.href="case-play.html?p="+entry.key;play.textContent=entry.action.play;
     material.textContent=entry.action.description;english.textContent=entry.english;
     pair.href="pairs/"+entry.action.pair+".html";
+    pair.textContent="对读《"+entry.action.companion+"》";
     pair.setAttribute("aria-label","并排看《"+entry.title+"》与《"+entry.action.companion+"》");
     if(announce)notice.textContent=entry.title+" · "+entry.action.kind;
   }

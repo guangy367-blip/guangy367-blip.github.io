@@ -52,9 +52,11 @@
   const probe=buffer(1,1).getContext("2d",{willReadFrequently:true});
   const motion=matchMedia("(prefers-reduced-motion:reduce)");
   let current=null,readable=true,particleFrame=0,expiry=0,fieldScale=1;
-  let sourcePrint=null,sourceExpiry=0;
+  let sourcePrint=null,warmTimer=0,idle=0,near=false,atPortrait=false,lastMove=0;
   function releaseSource(){
-    clearTimeout(sourceExpiry);
+    clearTimeout(warmTimer);
+    if(idle)window.cancelIdleCallback(idle);
+    idle=0;
     sourcePrint?.bitmap?.close();
     sourcePrint=null;
   }
@@ -63,18 +65,34 @@
     if(sourcePrint?.url!==photo.currentSrc){
       releaseSource();
       const print=sourcePrint={url:photo.currentSrc,bitmap:null};
-      // Decode the already loaded responsive print while the pointer is down.
+      // Use the same downloaded photograph after the camera has settled.
       createImageBitmap(photo).then(bitmap=>{
         if(sourcePrint===print && print.url===photo.currentSrc)print.bitmap=bitmap;
         else bitmap.close();
       }).catch(()=>{});
     }
-    clearTimeout(sourceExpiry);
-    sourceExpiry=setTimeout(releaseSource,6000);
   }
-  field.addEventListener("pointerdown",prepareSource,{capture:true,passive:true});
-  field.addEventListener("focusin",prepareSource);
-  photo.addEventListener("load",releaseSource);
+  function warmWhenSettled(){
+    if(!near||!atPortrait||document.hidden){releaseSource();return}
+    if(sourcePrint || !window.requestIdleCallback || !window.createImageBitmap)return;
+    clearTimeout(warmTimer);
+    function afterScroll(){
+      const wait=lastMove+320-performance.now();
+      if(wait>0){warmTimer=setTimeout(afterScroll,wait);return;}
+      idle=window.requestIdleCallback(()=>{
+        idle=0;
+        if(near && atPortrait && !document.hidden)prepareSource();
+      });
+    }
+    warmTimer=setTimeout(afterScroll,320);
+  }
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(([e])=>{
+      near=e.intersectionRatio>=.45;
+      warmWhenSettled();
+    },{threshold:[0,.45]}).observe(host.closest("#top"));
+  }
+  photo.addEventListener("load",()=>{releaseSource();warmWhenSettled()});
   window.addEventListener("pagehide",releaseSource);
   const regionDeck={remaining:[],last:-1},effectDeck={remaining:[],last:-1};
   function sizeField(box){
@@ -359,8 +377,13 @@
   });
   field.addEventListener("keydown",event=>{if(event.key==="Escape"&&current){event.preventDefault();reset()}});
   control.addEventListener("click",()=>{if(current)reset();else apply()});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseSource();if(current)reset()}});
-  window.addEventListener("film-progress",()=>{if(current&&host.closest("[inert]"))reset()});
+  document.addEventListener("visibilitychange",()=>{warmWhenSettled();if(document.hidden&&current)reset()});
+  window.addEventListener("film-progress",event=>{
+    const ready=event.detail.progress>=.94;
+    if(ready)lastMove=performance.now();
+    if(atPortrait!==ready){atPortrait=ready;warmWhenSettled()}
+    if(current&&host.closest("[inert]"))reset();
+  });
   motion.addEventListener("change",()=>{if(current)reset()});
   updateControl();
 })();
