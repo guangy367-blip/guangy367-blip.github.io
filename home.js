@@ -48,7 +48,7 @@
     sealPrint.textContent=imprint.print;
     sealPrint.dataset.shape=imprint.key;
     sealButton.querySelector(".seal-label").textContent="换枚印章";
-    projectLink.href="case.html?p="+imprint.key;
+    projectLink.href="works/"+imprint.key+".html";
     projectLink.textContent="看《"+imprint.title+"》 ↗";
     projectLink.hidden=false;
     status.textContent="已盖上《"+imprint.title+"》作品印";

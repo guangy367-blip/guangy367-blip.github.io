@@ -8,7 +8,13 @@
     {tab:"捏捏乐",year:"2026.09",category:"解压玩具",title:"生肖捏捏乐",client:"十二生肖系列产品设计",description:"把十二生肖收进圆润的掌心体量。牛角、兔耳与猴尾保留各自的辨识度，短绒质感和收拢的轮廓让它们像在掌心里打盹。",output:"十二款生肖解压玩具造型设计",theme:"squeeze"},
     {tab:"琉璃兽",year:"2026",category:"餐饮品牌 IP",title:"一席炉火",client:"南京琉璃兽餐饮管理有限责任公司",description:"我把烤肉店里的一顿饭写成六个角色的故事。趁热跑把火送到桌边，揣火团陪客人等位，雾靛领座替人拉开窗边的椅子。",output:"六款角色的故事、造型三视图与门店场景",theme:"hearth"}
   ];
-  const img=(file,alt,cls="")=>`<img class="${cls}" data-file="media/commission-${file}.webp" alt="${alt}" decoding="async" draggable="false">`;
+  const originalWidths={"willow-boy":405,"willow-girl":470,"seal-blue-front":652,"seal-pink-front":653,han:575,song:575,ming:575};
+  const img=(file,alt)=> {
+    const full="media/commission-"+file+".webp";
+    const sizes=file.startsWith("willow")?"(max-width:690px) 32vw, 22vw":file.startsWith("seal")?"(max-width:690px) 29vw, 17vw":"(max-width:690px) 29vw, 18vw";
+    const variants=originalWidths[file]?` data-sources="media/commission-small/${file}.webp 320w, ${full} ${originalWidths[file]}w" sizes="${sizes}"`:"";
+    return `<img data-file="${full}"${variants} alt="${alt}" decoding="async" draggable="false">`;
+  };
   const willow=`<div class="cm-art cm-willow"><i class="cm-ring" aria-hidden="true"></i><span class="cm-glyphs" aria-hidden="true">柳　燕</span>
     <div class="cm-pair"><button type="button" class="cm-character" aria-label="认识杨柳">${img("willow-boy","杨柳男孩，柳枝发饰与淡绿长袍")}</button><button type="button" class="cm-character" aria-label="认识燕妮">${img("willow-girl","燕妮的跃起姿态与绕身飘带")}</button></div>
     <span class="cm-colophon">校园角色原稿</span></div>`;
@@ -28,7 +34,7 @@
   const squeeze = `<div class="cm-art cm-squeeze">
     ${pairs[0].map(([file,name])=>`<figure class="cm-front-card cm-toy-card"><div class="cm-artwork"><i class="cm-moon" aria-hidden="true"></i><i class="cm-hills" aria-hidden="true"></i><i class="cm-plinth" aria-hidden="true"></i>${img("zodiac-"+file,"生肖"+name+"捏捏乐正面")}</div></figure>`).join("")}
     <div class="cm-pager" role="group" aria-label="切换生肖组合">
-      ${pairs.map(([left,right],i)=>`<button type="button" aria-pressed="${i===0}" aria-label="展示${left[1]}与${right[1]}" data-pair="${i}"></button>`).join("")}
+      ${pairs.map(([left,right],i)=>`<button type="button" aria-pressed="${i===0}" aria-label="展示${left[1]}与${right[1]}" data-pair="${i}">${left[1]}${right[1]}</button>`).join("")}
     </div></div>`;
   const storyPages = [
     {page:"01",label:"封面",alt:"《一席炉火》封面，红鬃蓝蹄的趁热跑托起一簇火"},
@@ -37,8 +43,10 @@
     {page:"25",label:"领座",alt:"雾靛领座伸手指向窗边的空桌"}
   ];
   const pageSource = page => "boards/hearth-story/"+page+".webp";
+  const bookSources = page => `media/commission-small/hearth-${page}.webp 640w, boards/hearth-story/screen/${page}.webp 1152w, ${pageSource(page)} 1680w`;
+  const bookSizes="(max-width:690px) calc(100vw - 36px), (max-width:950px) 56vw, min(60vw,1100px)";
   const hearth = `<div class="cm-art cm-book">
-    <figure class="cm-proof"><img alt="${storyPages[0].alt}" data-file="${pageSource("01")}" width="960" height="540" decoding="async" draggable="false"></figure>
+    <figure class="cm-proof"><img alt="${storyPages[0].alt}" data-file="${pageSource("01")}" data-sources="${bookSources("01")}" sizes="${bookSizes}" width="960" height="540" decoding="async" draggable="false"></figure>
     <div class="cm-book-bar"><div class="cm-book-pages" role="group" aria-label="故事集选页">
       ${storyPages.map(({page,label},i)=>`<button type="button" aria-pressed="${i===0}" aria-label="选读第${Number(page)}页，${label}">${label}</button>`).join("")}
     </div><span class="cm-book-folio" aria-live="polite" aria-atomic="true">01 / 26</span></div>
@@ -56,17 +64,27 @@
       }
       const {page,alt}=storyPages[index];
       const next=new Image();
+      next.sizes=bookSizes;
+      next.srcset=bookSources(page);
       next.src=pageSource(page);
       try{await next.decode()}catch{
-        if(ticket===request)folio.textContent="载入失败，请重试";
-        return;
+        next.removeAttribute("srcset");
+        next.src=pageSource(page);
+        try{await next.decode()}catch{
+          if(ticket===request)folio.textContent="载入失败，请重试";
+          return;
+        }
       }
       if(ticket!==request)return;
+      if(next.srcset)image.srcset=next.srcset;else image.removeAttribute("srcset");
       image.src=next.src;
       image.removeAttribute("data-file");
       image.alt=alt;
       buttons.forEach((item,i)=>item.setAttribute("aria-pressed",String(i===index)));
       folio.textContent=page+" / 26";
+      const link=art.closest(".cm-panel").querySelector(".cm-book-link");
+      link.href="boards.html#hearth-story/"+Number(page);
+      link.firstChild.textContent=index?"从第 "+Number(page)+" 页读故事集 ":"翻阅完整故事集 ";
       if(!reduced.matches&&image.animate){
         image.getAnimations().forEach(animation=>animation.cancel());
         image.animate([{opacity:.5},{opacity:1}],{duration:240,easing:"ease-out"});
@@ -94,7 +112,30 @@
       stage.closest(".cm-panel").querySelector(".cm-response").textContent="轻捏"+pairs[i].map(p=>p[1]).join("或")+"，看看手感。";
     }));
   }
-  const cues=["点选柳、燕，看角色设定。","点海豹，让它跃入泳道。","点选一张冠饰原稿。","轻捏生肖，松手回弹。"];
+  const cues=["点选柳、燕，看角色设定。","点海豹，让它跃入泳道。","点选一张冠饰原稿。","按住生肖，松手回弹。"];
+  function wireSoftPress(button,sheet) {
+    let contact=null;
+    const release=()=>{contact=null;sheet.classList.remove("cm-held")};
+    button.addEventListener("pointerdown",e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      sheet.querySelector("img").getAnimations?.().forEach(animation=>animation.cancel());
+      contact={id:e.pointerId,x:e.clientX,y:e.clientY};
+      sheet.classList.add("cm-held");
+    });
+    button.addEventListener("pointermove",e=>{
+      if(contact?.id===e.pointerId&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>12)release();
+    });
+    for(const type of ["pointerup","pointercancel","pointerleave","blur"])button.addEventListener(type,release);
+    button.addEventListener("keydown",e=>{
+      if(e.key!==" "&&e.key!=="Enter")return;
+      e.preventDefault();
+      if(!e.repeat)sheet.classList.add("cm-held");
+    });
+    button.addEventListener("keyup",e=>{
+      if(!sheet.classList.contains("cm-held")||(e.key!==" "&&e.key!=="Enter"))return;
+      e.preventDefault();release();button.click();
+    });
+  }
   function wireArt(panel,reduced) {
     const art=panel.querySelector(".cm-art"),response=panel.querySelector(".cm-response"),theme=panel.dataset.theme;
     if(theme==="hearth"){wireBook(art,reduced);return}
@@ -109,6 +150,7 @@
         btn.setAttribute("aria-label",label);sheet.append(btn);
       }
       if(theme==="porcelain"||theme==="willow")btn.setAttribute("aria-pressed","false");
+      if(theme==="squeeze")wireSoftPress(btn,sheet);
       btn.addEventListener("click",()=>{
         const options={duration:540,easing:"cubic-bezier(.24,.69,.23,1)"};
         if(theme==="willow"||theme==="porcelain"){
@@ -118,6 +160,11 @@
           const notes=isWillow?["柳枝藏进发饰，淡绿的长袍取色于春柳。","燕妮腾身时，飘带顺着飞燕的弧线扬起。"]:["赭红卷纹沿着衣摆向上，呼应高冠上的红色。","浅青与米白收在交领和衣褶间，腰身留出大片素色。","深蓝花纹落在白色袍面，和身后的青花瓷相呼应。"];
           art.querySelector(".cm-colophon").textContent=names[i];
           response.textContent=notes[i];
+          if(theme==="porcelain"){
+            const link=panel.querySelector(".cm-book-link");
+            link.href="boards.html#yushu-ip/"+[6,8,9][i];
+            link.firstChild.textContent="翻阅《"+names[i]+"》原稿 ";
+          }
           if(theme==="willow")frames(im,[{transform:"translateY(0) rotate(0)"},{transform:i?"translateY(-12px) rotate(4deg)":"translateY(-7px) rotate(-4deg)",offset:.36},{transform:"none"}],options);
           return;
         }
@@ -129,7 +176,7 @@
           response.textContent=(i?"玫粉":"湖蓝")+"海豹 · 越过泳道线";
         }else if(theme==="squeeze"){
           sheets.forEach(s=>s.classList.toggle("cm-imprint",s===sheet));
-          frames(im,[{transform:"translateY(0) scaleY(1)"},{transform:"translateY(1.5%) scaleY(.77)",offset:.28},{transform:"translateY(-2%) scaleY(1)",offset:.58},{transform:"translateY(0) scaleY(.94)",offset:.77},{transform:"none"}],{...options,duration:550});
+          frames(im,[{transform:"translateY(1.5%) scale(1.08,.8)"},{transform:"translateY(-2%) scale(.97,1.04)",offset:.42},{transform:"scale(1.015,.98)",offset:.72},{transform:"none"}],{...options,duration:420});
           response.textContent=im.alt.replace("正面","")+" · 回弹";
         }
       });
@@ -156,16 +203,19 @@
     panels.forEach(panel=>wireArt(panel,reduced));
     let active=-1,visible=false;
     const load=i=>{
-      panels[i].querySelectorAll("img[data-file]").forEach(im=>{im.src=im.dataset.file;im.removeAttribute("data-file")});
+      panels[i].querySelectorAll("img[data-file]").forEach(im=>{
+        if(im.dataset.sources){im.srcset=im.dataset.sources;im.removeAttribute("data-sources")}
+        im.src=im.dataset.file;im.removeAttribute("data-file");
+      });
     };
-    function show(index,focus=false) {
+    function show(index,focus=false,animate=true) {
       if (active===index)return;
       const direction=active<0||index>active?1:-1;
       active=index;
       if(visible)load(index);
       buttons.forEach((btn,i)=>{btn.setAttribute("aria-selected",String(i===index));btn.tabIndex=i===index?0:-1;panels[i].hidden=i!==index});
       if(focus)buttons[index].focus({preventScroll:true});
-      if(!reduced.matches){
+      if(animate&&!reduced.matches){
         const surface=panels[index].querySelector(".cm-art");
         surface.getAnimations().forEach(a=>a.cancel());
         surface.animate?.([{opacity:.22,transform:"translateX("+direction*18+"px)"},{opacity:1,transform:"none"}],{duration:360,easing:"cubic-bezier(.2,.8,.18,1)"});
@@ -207,7 +257,31 @@
       requestAnimationFrame(()=>host.scrollIntoView({block:"start",behavior:"instant"}));
       return true;
     }
-    if(!selectFromHash())show(0);
+    host.addEventListener("click",e=>{
+      const link=e.target.closest(".cm-book-link");
+      if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      const selected=panels[active].querySelector('.cm-book-pages [aria-pressed="true"],.cm-prints [aria-pressed="true"]');
+      const picks=[...panels[active].querySelectorAll(".cm-book-pages button,.cm-prints .cm-activate")];
+      history.replaceState({...history.state,commissionReturn:{tab:active,pick:picks.indexOf(selected),top:link.getBoundingClientRect().top}},"");
+    });
+    const back=performance.getEntriesByType("navigation")[0]?.type==="back_forward"&&history.state?.commissionReturn;
+    if(back&&[2,4].includes(back.tab)){
+      show(back.tab,false,false);
+      load(back.tab);
+      panels[back.tab].querySelectorAll(".cm-book-pages button,.cm-prints .cm-activate")[back.pick]?.click();
+      const link=panels[back.tab].querySelector(".cm-book-link");
+      window.addEventListener("pageshow",()=>requestAnimationFrame(()=>{
+        const top=Number.isFinite(back.top)?Math.max(0,Math.min(innerHeight-44,back.top)):0;
+        window.scrollBy({top:link.getBoundingClientRect().top-top,behavior:"instant"});
+        link.focus({preventScroll:true});
+      }),{once:true});
+    }else if(!selectFromHash())show(0);
+    window.addEventListener("pageshow",()=>{
+      if(!history.state?.commissionReturn)return;
+      const state={...history.state};
+      delete state.commissionReturn;
+      history.replaceState(state,"");
+    });
     window.addEventListener("hashchange",selectFromHash);
     if("IntersectionObserver" in window){
       const watcher=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){visible=true;load(active);watcher.disconnect()}},{rootMargin:"250px"});

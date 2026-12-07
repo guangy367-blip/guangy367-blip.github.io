@@ -6,10 +6,12 @@
   const acts = [...stage.querySelectorAll("[data-shot]")];
   const controls = [...stage.querySelectorAll("[data-lens]")];
   const branch = stage.querySelector(".cover-track");
+  const branchBox = branch.parentElement;
   const heading = stage.querySelector(".cover-heading");
   const entry = stage.querySelector(".cover-entry");
   const paper = stage.querySelector(".film-lanyard");
-  const portrait = stage.querySelector(".portrait-composition");
+  const portraitBox = stage.querySelector(".portrait-composition");
+  const portrait = portraitBox.querySelector(".portrait-surface");
   const photo = portrait.querySelector(".intro-portrait");
   const thread = portrait.querySelector(".intro-thread");
   const name = stage.querySelector(".cv-nameplate");
@@ -24,6 +26,7 @@
     const x = clamp((t-start)/(end-start));
     return x*x*(3-2*x);
   }
+  let measured = false;
   let top = 0, travel = 1, height = 1, dx = 0, dy = 0;
   let scrollProgress = 0, position = 0, target = 0, active = -1;
   let frame = 0, previousTime = 0, settling = 0, held = false;
@@ -111,6 +114,7 @@
     drive(latch,false);
   }
   function readScroll(instant = false) {
+    if (!measured) return;
     const next = clamp((window.scrollY-top)/travel);
     if (!instant && next === scrollProgress) return;
     const delta = next-scrollProgress;
@@ -130,9 +134,9 @@
   }
   function measure() {
     // Read neutral geometry only when the layout changes, never on scroll.
-    branch.style.transform = portrait.style.transform = "none";
-    const b = branch.getBoundingClientRect();
-    const r = portrait.getBoundingClientRect();
+    measured = true;
+    const b = branchBox.getBoundingClientRect();
+    const r = portraitBox.getBoundingClientRect();
     const scale = Math.min(r.width/1118,r.height/1349);
     const wristX = (r.width-1118*scale)/2+638*scale;
     const wristY = r.height-1349*scale+835*scale;
@@ -165,14 +169,19 @@
     jump(1);
   });
   reel.classList.add("film-ready");
-  measure();
-  if ("ResizeObserver" in window) new ResizeObserver(measure).observe(reel);
+  if ("ResizeObserver" in window) {
+    const layout = new ResizeObserver(measure);
+    layout.observe(reel);
+    layout.observe(portraitBox);
+  } else {
+    requestAnimationFrame(measure);
+    window.addEventListener("resize",measure,{passive:true});
+  }
   window.addEventListener("scroll", () => readScroll(), {passive:true});
   window.addEventListener("touchstart", () => {held=true;clearTimeout(settling);}, {passive:true});
   function released() {held=false;clearTimeout(settling);settling=setTimeout(finishGesture,210);}
   window.addEventListener("touchend", released, {passive:true});
   window.addEventListener("touchcancel", released, {passive:true});
-  window.addEventListener("resize", measure, {passive:true});
-  window.addEventListener("pageshow", measure);
+  window.addEventListener("pageshow", event => {if (event.persisted) measure();});
   reduced.addEventListener("change", measure);
 })();

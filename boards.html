@@ -4,6 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141414"><meta name="description" content="何星霆设计作品展板，按作品类别在线翻阅。">
 <title>作品展板 · 何星霆</title>
+<meta property="og:type" content="website"><meta property="og:locale" content="zh_CN"><meta property="og:site_name" content="何星霆 · 文化与日常">
+<meta property="og:title" content="作品展板 · 何星霆"><meta property="og:description" content="按题材、材料或作品名称查阅文创产品和品牌角色展板。">
+<meta property="og:url" content="https://guangy367-blip.github.io/boards.html"><link rel="canonical" href="https://guangy367-blip.github.io/boards.html">
+<meta property="og:image" content="https://guangy367-blip.github.io/media/link-cover-boards.jpg"><meta property="og:image:alt" content="《一席炉火》等三组原作展板排列在深灰底上。"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="share-view.css?v=edition1"><script defer src="share-view.js?v=edition1"></script>
 <link rel="icon" href="media/stamp.svg" type="image/svg+xml">
 <script>if(/^#[a-z0-9-]+(?:\/\d+)?$/i.test(location.hash)&&location.hash!=="#index-title")document.documentElement.classList.add("board-opening-work");</script>
 <noscript><style>.catalog-search,.bd-turn,.mount>img[data-cover]{display:none!important}</style></noscript>
@@ -59,7 +65,7 @@
   <div id="no-matches" hidden><p id="no-match-message">没有找到符合条件的作品</p><button id="reset-search" type="button">清除搜索</button></div>
 </section>
 <section id="reader" hidden aria-labelledby="project-title">
-  <a id="back" href="#">返回展板目录</a>
+  <div class="sheet-tools"><a id="back" href="#">返回展板目录</a><button type="button" data-share-view>分享这页展板</button></div>
   <header class="reading-title"><p id="category"></p><h1 id="project-title" tabindex="-1"></h1></header>
   <nav class="paging" aria-label="展板翻页"><label>页码 <select id="page-select"></select></label><div><button id="prev" type="button">上一页</button><button id="next" type="button">下一页</button></div></nav>
   <figure id="sheet" aria-busy="false"><canvas id="art" role="img"></canvas><figcaption id="caption"></figcaption></figure>

@@ -11,7 +11,8 @@
     dufu:["茅屋纸巾盒","抽一张诗","纸巾掠过屋脊，诗里的风有了形状。"]
   };
   const entries = [...cards.querySelectorAll(".card")].map(card=>{
-    const key = new URL(card.href).searchParams.get("p");
+    const url = new URL(card.href);
+    const key = url.searchParams.get("p") || url.pathname.split("/").pop().replace(/\.html$/, "");
     const plate=card.querySelector("template.index-image")?.content.querySelector("img") || card.querySelector("img");
     return {key, card, url:card.href, title:card.querySelector("h3").textContent.trim(),
       english:card.querySelector(".card-en").textContent.trim(), alt:plate?.alt||"", plate, action:actions[key]};

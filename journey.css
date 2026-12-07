@@ -139,8 +139,21 @@
 
 #journey .cm-sample{min-width:0}
 #journey .cm-sample .cm-response{margin:10px 0 0;min-height:1.65em}
+#journey .cm-sample{align-self:start}
+#journey .cm-toy-card{--card-h:min(68cqh,49cqw);top:40%}
+#journey .cm-toy-card:nth-child(2){top:44%}
+#journey .cm-artwork.cm-held img{transform:translateY(1.5%) scale(1.08,.8)}
+#journey .cm-pager{width:min(calc(100% - 18px),310px);bottom:1%;color:#e5e0d3}
+#journey .cm-pager button{display:flex;align-items:center;justify-content:center;position:relative;flex:1;min-height:42px;width:auto;height:auto;font:500 12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;color:#c5c4ba;letter-spacing:.03em}
+#journey .cm-pager button::after{position:absolute;bottom:5px;left:25%;right:25%;width:auto;height:1px;border:0;border-radius:0}
+#journey .cm-pager button[aria-pressed=true]{color:#fff7e7}
+#journey .cm-pager button[aria-pressed=true]::after{width:auto;background:currentColor}
 @media(max-width:690px){
  #journey .cm-sample{grid-area:art}
  #journey .cm-sample .cm-response{margin-top:7px;line-height:1.6}
- #journey .cm-pager button{width:clamp(34px,10.4vw,44px);height:42px}
+ #journey .cm-art:not(.cm-book){aspect-ratio:1.4;max-height:385px}
+ #journey .cm-sample{min-height:calc(min(385px,(100vw - 36px) / 1.4) + 48px)}
+ #journey .cm-toy-card{--card-h:min(62cqh,50cqw);top:38%}
+ #journey .cm-toy-card:nth-child(2){top:42%}
+ #journey .cm-pager{bottom:0}
 }

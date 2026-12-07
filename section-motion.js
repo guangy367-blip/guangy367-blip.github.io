@@ -15,11 +15,21 @@
       line:  "#works .view-switch, #journey .cm-tabs, #honors .honor-switch, #channels .channel-link"
     };
     const pending = new Set();
+    const kinds = new WeakMap();
+    const measured = new WeakSet();
     const observer = new IntersectionObserver(entries => {
       for (const e of entries) {
-        if (!e.isIntersecting || !pending.has(e.target)) continue;
-        observer.unobserve(e.target);
-        e.target.dataset.approach = "arriving";
+        const el = e.target;
+        if (!pending.has(el)) continue;
+        if (!measured.has(el)) {
+          measured.add(el);
+          if (!e.boundingClientRect.height || e.isIntersecting || e.boundingClientRect.top < 0) {finish(el);continue;}
+          el.dataset.entrance = kinds.get(el);
+          el.dataset.approach = "waiting";
+        } else if (e.isIntersecting) {
+          observer.unobserve(el);
+          el.dataset.approach = "arriving";
+        }
       }
     }, {rootMargin:"0px 0px 0px 0px"});
 
@@ -36,10 +46,11 @@
       for (const el of pending) if (container.contains(el)) finish(el);
     }
     function finishVisible() {
-      for (const el of pending) {
+      const visible = [...pending].filter(el => {
         const r = el.getBoundingClientRect();
-        if (r.height && r.top < innerHeight + 80 && r.bottom > -80) finish(el);
-      }
+        return r.height && r.top < innerHeight+80 && r.bottom > -80;
+      });
+      visible.forEach(finish);
     }
     function finishHash(hash) {
       if (hash?.startsWith("#")) {
@@ -49,10 +60,7 @@
     }
     for (const [kind, selectors] of Object.entries(parts)) {
       for (const el of document.querySelectorAll(selectors)) {
-        const r = el.getBoundingClientRect();
-        if (!r.height || r.top < innerHeight) continue;
-        el.dataset.entrance = kind;
-        el.dataset.approach = "waiting";
+        kinds.set(el,kind);
         pending.add(el);
         observer.observe(el);
       }

@@ -28,7 +28,7 @@
 .proof-photo{position:relative;isolation:isolate;aspect-ratio:5/3;width:100%;max-width:490px;overflow:hidden;background:#22211e;box-shadow:0 0 0 1px #ffffff19}
 .case-proof[data-proof=beasts] .proof-photo{aspect-ratio:1.4}
 .case-proof[data-proof=dufu] .proof-photo{aspect-ratio:1.16;width:min(100%,340px);justify-self:center}
-.chapter .proof-print{position:absolute;top:50%;left:50%;display:block;max-width:none;height:auto;opacity:0;pointer-events:none;transition:opacity .22s}
+.chapter .proof-print{position:absolute;top:50%;left:50%;display:block;max-width:none;width:100%;height:100%;object-fit:cover;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .22s}
 .chapter .proof-print.on{opacity:1;z-index:1}
 .proof-notes{min-width:0}
 .proof-question{font:450 clamp(21px,2.25vw,37px)/1.32 Georgia,"Songti SC",STSong,SimSun,serif;margin:0 0 6px}
@@ -65,3 +65,31 @@
  .mobile-bar[data-two-line] label:first-of-type{grid-area:work}
  .mobile-bar[data-two-line] label:last-of-type{grid-area:section}
 }
+.reader-tools{position:relative;gap:8px;margin-top:10px}
+.reader-tools summary,.reader-menu summary{cursor:pointer;color:var(--fg)}
+.reader-tools summary{padding-block:6px}
+.reader-about p,.reader-menu-panel{position:absolute;z-index:6;box-shadow:0 6px 24px #0008;background:#201f1c;border:1px solid var(--rule)}
+.reader-about p{inset:auto 0 100%;margin:0;padding:16px;color:var(--fg);line-height:1.75}
+.reader-menu{position:relative;padding:0}
+.reader-menu summary{display:flex;align-items:center;gap:5px;min-height:42px;list-style:none;white-space:nowrap}
+.reader-menu summary::-webkit-details-marker{display:none}
+.reader-menu summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+.reader-menu[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.reader-menu-panel{left:0;top:100%;width:min(280px,86vw);padding:6px 14px 12px;white-space:normal;color:var(--fg)}
+.reader-menu-panel>a,.reader-menu-panel>button{display:inline-flex;min-height:44px;align-items:center;margin-right:14px}
+.reader-menu-panel p{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:13px;line-height:1.75;color:var(--muted)}
+.reader-menu summary:focus-visible,.reader-tools summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.static-reader{display:grid;grid-template-columns:minmax(218px,24vw) minmax(0,1fr);max-width:2000px;margin:auto}
+.static-intro{position:sticky;top:0;align-self:start;max-height:100dvh;overflow:auto;padding:clamp(18px,2.4vw,44px);background:var(--bg)}
+.static-intro>a{color:var(--muted);font-size:13px}
+.static-intro h1{margin:22px 0 10px;font:400 clamp(28px,3.2vw,50px)/1.16 Georgia,"Songti SC",SimSun,serif}
+.static-intro p{font-size:15px;line-height:1.75}
+.static-intro .static-credit{margin-bottom:0;color:var(--muted);font-size:12px}
+.static-intro details{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}
+.static-intro summary{cursor:pointer;font-size:14px}
+.static-intro nav{display:grid;margin:8px 0}
+.static-intro nav a{padding:6px 0;font-size:14px;text-decoration:underline;text-decoration-color:#686157;text-underline-offset:4px}
+.static-plates figure{margin:0;background:var(--bg)}
+.static-plates h2{margin:0;padding:10px 16px;border-top:1px solid var(--rule);font-size:15px;font-weight:500}
+.static-plates img{display:block;width:100%;height:auto}
+@media(max-width:780px){.static-reader{display:block}.static-intro{position:static;max-height:none}.static-intro h1{margin-top:14px}}

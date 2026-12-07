@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const catalog = window.catalog || {};
   const playNames = {monkey:"磁吸猴山",cabinet:"拉开抽屉",beasts:"为瑞兽配愿",dufu:"抽纸起风"};
-  // Crop centres and widths are percentages of the existing original plates.
+  // Centre/width percentages reproduce the original framing if a detail print is unavailable.
   const workshopPages = {
     monkey:{chapter:3, question:"灵猴怎样挂上山石？", action:"亲手摆一座猴山", views:[
       {page:5,crop:[31.8,82.3,55],label:"看磁扣",copy:"山石的凹面和灵猴背部各嵌着一枚圆形磁扣。",alt:"并排的两个局部，灰色山石和红色猴背各有一个圆形磁扣"},
@@ -23,8 +23,9 @@
     ]}
   };
   const order = ["monkey", "cabinet", "beasts", "dufu"].filter(key => catalog[key]?.sections?.length);
-  if (!order.length) { $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
+  if (!order.length) { document.documentElement.classList.remove("reader-active"); $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
 
+  const fixedWork = document.body.dataset.work || "";
   const entries = [], plates = [], groups = new Map();
   const mobile = matchMedia("(max-width:780px)");
   const mobileBar=document.querySelector(".mobile-bar");
@@ -38,13 +39,17 @@
   }
   function route(key, chapter = 1) {
     const url = new URL(location.href);
-    url.searchParams.set("p", key);
+    if(fixedWork) {
+      url.pathname=url.pathname.replace(/[^/]+$/,key+".html");
+      url.searchParams.delete("p");
+    }else url.searchParams.set("p", key);
     url.hash = chapter > 1 ? "chapter-" + chapter : "";
     return url;
   }
   function resolvedEntry() {
     const url = new URL(location.href);
-    const key = groups.has(url.searchParams.get("p")) ? url.searchParams.get("p") : order[0];
+    const requested=fixedWork ? url.pathname.split("/").pop().replace(/\.html$/,"") : url.searchParams.get("p");
+    const key = groups.has(requested) ? requested : order[0];
     const n = Number(/^#chapter-(\d+)$/.exec(url.hash)?.[1] || 1);
     const group = groups.get(key);
     return group.start + Math.max(0, Math.min(group.count - 1, n - 1));
@@ -61,6 +66,9 @@
       if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       e.preventDefault();jump(index, true);
     });
+  }
+  function workshopLink(key,chapter) {
+    return "case-play.html?p="+key+"&from="+chapter+(fixedWork?"&reader=work":"");
   }
   function workshopProof(key, work, start, pending) {
     const sample=workshopPages[key];
@@ -80,19 +88,12 @@
     caption.setAttribute("aria-atomic","true");
     const source=node("a","proof-source");
     const action=node("a","chapter-workshop",sample.action+" ↗");
-    action.href="case-play.html?p="+key+"&from="+sample.chapter;
+    action.href=workshopLink(key,sample.chapter);
     const buttons=[], images=[];
     let selected=-1, requested=0;
     function requestView(index) {
-      const img=images[index], view=sample.views[index];
-      if(!img.hasAttribute("src")){
-        const info=work.sections[view.page-1].images[0], width=view.crop[2];
-        if(info.small){
-          img.sizes="(max-width:680px) "+Math.round(10000/width)+"vw, "+Math.round(50000/width)+"px";
-          img.srcset=info.small+" 720w, "+info.src+" "+info.w+"w";
-        }
-        img.src=info.src;
-      }
+      const img=images[index];
+      if(!img.hasAttribute("src"))img.src="media/case-proof-"+key+"-"+(index+1)+".webp";
       select(index);
     }
     function select(index) {
@@ -116,14 +117,17 @@
       const info=work.sections[view.page-1].images[0];
       const [cx,cy,width]=view.crop;
       const img=node("img","proof-print");
-      img.width=info.w;img.height=info.h;img.alt=view.alt;img.draggable=false;
+      img.alt=view.alt;img.draggable=false;
       img.decoding="async";
-      img.style.width=(10000/width)+"%";
-      img.style.transform="translate("+(-cx)+"%,"+(-cy)+"%)";
       img.addEventListener("load",()=>{if(requested===i)select(i)});
       img.addEventListener("error",()=>{
-        if(info.small && img.srcset){
-          img.removeAttribute("srcset");
+        if(!img.hasAttribute("data-original")){
+          img.setAttribute("data-original","");
+          img.style.width=(10000/width)+"%";
+          img.style.height="auto";
+          img.style.transform="translate("+(-cx)+"%,"+(-cy)+"%)";
+          img.src=info.src;
+        } else if(info.small && !img.src.endsWith(info.small)){
           img.src=info.small;
         } else if(requested===i){
           photo.setAttribute("aria-busy","false");
@@ -222,6 +226,19 @@
       if (previous) groups.get(previous.key).project.removeAttribute("data-active");
       group.project.setAttribute("data-active","");
       $("work-select").value=record.key;
+      document.querySelectorAll("[data-work-intro]").forEach(p=>{p.textContent=catalog[record.key].intro;});
+      if(fixedWork) {
+        document.body.dataset.work=record.key;
+        document.querySelector(".skip").href=route(record.key).href+"#reader";
+        const canonical=document.querySelector("link[rel=canonical]");
+        const absolute=new URL(record.key+".html",canonical.href).href;
+        canonical.href=absolute;
+        const title=catalog[record.key].title+" · 何星霆作品长卷", description=catalog[record.key].intro;
+        for(const [property,content] of Object.entries({"og:url":absolute,"og:title":title,"og:description":description,"og:image":new URL("../media/link-cover-"+record.key+".jpg",absolute).href,"og:image:alt":catalog[record.key].title+" · 何星霆作品"})) {
+          document.querySelector('meta[property="'+property+'"]').content=content;
+        }
+        document.querySelector('meta[name="description"]').content=description;
+      }
       $("section-select").replaceChildren();
       for(let n=0;n<group.count;n++) {
         const chapter=entries[group.start+n];
@@ -229,7 +246,7 @@
       }
     }
     current=index;
-    const playHref="case-play.html?p="+record.key+"&from="+record.number;
+    const playHref=workshopLink(record.key,record.number);
     for (const id of ["desktop-play","mobile-play"]) {
       $(id).href=playHref;
       $(id).setAttribute("aria-label",catalog[record.key].title+" · "+playNames[record.key]+"互动");
@@ -238,7 +255,7 @@
     record.link.setAttribute("aria-current","location");
     $("section-select").value=String(index);$("read-name").textContent=catalog[record.key].title;
     $("read-step").textContent=record.number+" / "+group.count;
-    document.title=catalog[record.key].title+" · "+record.title+" | 何星霆";
+    document.title=record.number===1 ? catalog[record.key].title+" · 何星霆作品长卷" : catalog[record.key].title+" · "+record.title+" | 何星霆";
     if (!mobile.matches && !$("outline").matches(":hover")) {
       const a=record.link.getBoundingClientRect(), box=$("outline").getBoundingClientRect();
       if (a.top<box.top || a.bottom>box.bottom) $("outline").scrollTop+=a.top-box.top-box.height*.45;
@@ -289,10 +306,21 @@
   }
   $("work-select").addEventListener("change",()=>jump(groups.get($("work-select").value).start,true));
   $("section-select").addEventListener("change",()=>jump(Number($("section-select").value),true));
+  const mobileMenu=mobileBar.querySelector(".reader-menu");
+  document.addEventListener("click",event=>{
+    if(mobileMenu.open&&!mobileMenu.contains(event.target)&&!event.target.closest?.("dialog"))mobileMenu.open=false;
+  });
+  mobileMenu.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&mobileMenu.open){mobileMenu.open=false;mobileMenu.querySelector("summary").focus();}
+  });
   $("reader").addEventListener("keydown",e=>{
     if(e.target!==$("reader") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key))return;
     e.preventDefault();jump(Math.max(0,Math.min(entries.length-1,current+(e.key==="ArrowRight"?1:-1))),true);
   });
+  if(fixedWork) {
+    document.documentElement.classList.add("reader-active");
+    $("static-reader")?.remove();
+  }
   fitReaderToolbar();measure();
   const target=resolvedEntry();
   plates[entries[target].firstPlate].img.fetchPriority="high";

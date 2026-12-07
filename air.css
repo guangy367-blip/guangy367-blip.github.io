@@ -1,7 +1,11 @@
 #top .intro-name{background:#000}
 #top .intro-name::before{content:none}
+.portrait-surface{position:relative;width:100%;height:100%}
 .intro-thread{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;pointer-events:none;z-index:1}
 .portrait-field{opacity:var(--portrait-tools,1)}
+#cv-name:focus{outline:none}
+@media(forced-colors:active){.music-bars i{forced-color-adjust:none;background:ButtonText}.camera-switch button[aria-pressed=true],.view-switch button[aria-pressed=true],.object-choice[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px;text-decoration:underline}}
+
 .cover-track{position:relative}
 .cover-track picture{pointer-events:none}
 .branch-touch{

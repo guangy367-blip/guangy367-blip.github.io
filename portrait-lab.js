@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const host=document.querySelector(".intro-person .portrait-composition");
+  const host=document.querySelector(".intro-person .portrait-surface");
   const photo=host?.querySelector(".intro-portrait");
   if(!photo || host.querySelector(".portrait-field"))return;
   const width=1118,height=1349;
@@ -60,7 +60,7 @@
   }
   if("ResizeObserver" in window)new ResizeObserver(sizeField).observe(host);
   else window.addEventListener("resize",sizeField,{passive:true});
-  sizeField();
+  if (!("ResizeObserver" in window)) requestAnimationFrame(sizeField);
 
   function updateControl(){
     const modified=Boolean(current);

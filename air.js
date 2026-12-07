@@ -16,7 +16,16 @@
   const profile = top.querySelector('[data-lens="angle"]');
   if (knot && profile) {
     knot.addEventListener("click", event => {
-      if (event.detail === 0) profile.focus({preventScroll:true});
+      if (event.detail === 0) {
+        const name = document.getElementById("cv-name");
+        const finish = () => {
+          if (name.closest("[inert]")) return;
+          window.removeEventListener("film-progress",finish);
+          if ([document.body,knot,profile].includes(document.activeElement)) name.focus({preventScroll:true});
+        };
+        window.addEventListener("film-progress",finish);
+        setTimeout(() => window.removeEventListener("film-progress",finish),1800);
+      }
       profile.click();
     });
   }
