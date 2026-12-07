@@ -164,10 +164,34 @@
     record.loaded = true;
     const {info, img} = record;
     if (info.small) {
-      img.sizes = "(max-width:780px) 100vw, (min-width:2000px) 1660px, 84vw";
+      const ratio = info.w / info.h;
+      img.sizes = info.h >= info.w * .88
+        ? "(max-width:780px) 100vw, (min-width:1050px) min(67vw, " + (90 * ratio).toFixed(1) + "svh), 75vw"
+        : "(max-width:780px) 100vw, (min-width:1730px) 1440px, 84vw";
       img.srcset = info.small + " 720w, " + info.src + " " + info.w + "w";
     }
     img.src = info.src;
+  }
+
+  function readingNote(work, section, number, pending) {
+    const opening = number === 1;
+    const reading = opening ? {heading:work.title, text:work.intro} : section.reading;
+    if (!reading) return null;
+    const note = node("div","plate-reading");
+    const title = node("h2","",reading.heading);
+    if (opening) title.append(node("small","plate-author","设计 / 何星霆"));
+    const text = node("p","",reading.text);
+    note.append(title,text);
+    if (reading.detail) {
+      const info = reading.detail;
+      const detail = node("img","reading-detail");
+      detail.width=info.w;detail.height=info.h;detail.alt=info.alt;
+      detail.style.aspectRatio=info.w+" / "+info.h;
+      detail.decoding="async";detail.draggable=false;
+      note.append(detail);
+      pending.push({element:detail,load:()=>{detail.src=info.src;}});
+    }
+    return note;
   }
 
   for (const [groupIndex, key] of order.entries()) {
@@ -188,14 +212,25 @@
       navigation(link,index);list.append(link);
       const firstPlate = plates.length;
       const pending = [];
+      const print = section.images[0];
+      if (print.h >= print.w * .88) entry.classList.add("upright");
+      entry.style.setProperty("--plate-ratio", String(print.w / print.h));
+      const note = readingNote(work,section,number,pending);
+      const longPrint = print.h > 1.8 * print.w;
+      if (longPrint && note) entry.append(note);
       for (const info of section.images) {
-        const img = node("img");img.width=info.w;img.height=info.h;img.alt=info.alt||section.title;img.decoding="async";img.draggable=false;
+        const img = node("img","plate-art");img.width=info.w;img.height=info.h;img.alt=info.alt||section.title;img.decoding="async";img.draggable=false;
         img.dataset.plate = plates.length;
         img.style.aspectRatio = info.w + " / " + info.h;
         const record={info,img,loaded:false};
         plates.push(record);
         pending.push({element:img,load:()=>loadImage(record)});
         entry.append(img);
+      }
+      if (note) {
+        entry.classList.add("with-reading");
+        if (longPrint) entry.classList.add("long-print");
+        else entry.append(note);
       }
       const workshop = workshopPages[key];
       if (number === workshop.chapter) {

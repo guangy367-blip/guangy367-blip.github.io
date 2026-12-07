@@ -9,18 +9,22 @@
   let timer = 0;
   let dialog = null;
   let opener = null;
-  function address() {
+  function address(button) {
     const current = new URL(location.href);
-    const name = current.pathname.split("/").pop();
-    const work = current.searchParams.get("p") || name.replace(/\.html$/,"");
-    if (works.has(work) && (name === "case.html" || /\/works\/[^/]+\.html$/.test(current.pathname))) {
+    const name = current.pathname.replace(/\/$/,"").split("/").pop().replace(/\.html$/,"");
+    const work = current.searchParams.get("p") || name;
+    if (works.has(work) && (name === "case" || /\/works\/[^/]+\/?$/.test(current.pathname))) {
       const path = new URL("works/"+work+".html",document.baseURI);
       if (/^#chapter-[1-9]\d*$/.test(current.hash)) path.hash = current.hash;
       return path.href;
     }
-    if (name === "boards.html") {
-      current.search = "";
-      return current.href;
+    if (name === "boards") {
+      const path = new URL(current);
+      path.pathname = path.pathname.replace(/\/boards(?:\.html)?\/?$/,"/boards.html");
+      path.search = "";
+      if (button.dataset.sharePath) return new URL(button.dataset.sharePath,path).href;
+      path.hash = current.hash;
+      return path.href;
     }
     return new URL("./",document.baseURI).href;
   }
@@ -67,8 +71,8 @@
     return copied;
   }
   async function share(button) {
-    const url = address();
-    const data = {title:document.title, url};
+    const url = address(button);
+    const data = {title:button.dataset.shareTitle || document.title, url};
     if (typeof navigator.share === "function") {
       try {await navigator.share(data);return;}
       catch (error) {if (error.name === "AbortError") return;}

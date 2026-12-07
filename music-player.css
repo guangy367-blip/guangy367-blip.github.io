@@ -1,20 +1,62 @@
-.official-song{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));z-index:12;box-sizing:border-box;width:min(355px,calc(100vw - 32px));padding:4px 7px 3px;background:#f0e9dc;color:#2b2621;border:1px solid #a49b8b;border-radius:7px;box-shadow:0 7px 26px #0a090832;font:13px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;text-align:left}
-.official-song[hidden],.official-song [hidden]{display:none!important}
-.official-song:focus{outline:none}
-.official-song header,.official-song .song-mini{display:flex;align-items:center;gap:3px}
-.official-song header{padding:0 3px}
-.official-song .song-source,.official-song button{background:transparent;border:0;border-radius:3px;box-shadow:none;min-height:38px;color:inherit;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:.25em;text-decoration:none;cursor:pointer}
-.official-song button{padding:0 7px}
-.official-song .song-source{letter-spacing:.01em;flex:1;justify-content:flex-start}
-.official-song .song-source:hover{text-decoration:underline;text-underline-offset:3px}
-.official-song :is(.song-source,button):focus-visible{outline:2px solid #7b4539;outline-offset:1px}
-.official-song .song-frame{height:86px}
-.official-song iframe{display:block;width:100%;max-width:none;height:86px;border:0;background:transparent}
-.official-song.is-compact{width:auto;padding:2px 4px;border-radius:24px}
-.official-song.is-compact .song-frame{position:absolute;top:0;left:0;width:300px;height:86px;clip-path:inset(50%);pointer-events:none}
-.official-song .song-mini{gap:0}
-.official-song .song-mini button{border-radius:18px;min-height:38px;min-width:39px}
-.official-song .song-reveal{font-family:Georgia,serif;font-size:22px}
-.official-song .song-mini .song-stop{min-width:44px}
-@media(max-width:470px){.official-song{left:10px;bottom:max(10px,env(safe-area-inset-bottom));width:min(355px,calc(100vw - 20px))}.official-song button{min-height:42px}.official-song .song-mini button{min-height:40px}}
-@media print{.official-song{display:none}}
+.official-song {
+  position:fixed;
+  top:54px;
+  right:auto;
+  left:10px;
+  z-index:12;
+  box-sizing:border-box;
+  --song-width:min(290px,calc(100vw - 20px));
+  width:var(--song-width);
+  padding:0 3px 3px;
+  background:#191918;
+  color:#eeeae1;
+  border:1px solid #4b4a46;
+  border-radius:3px;
+  box-shadow:0 8px 24px #0006;
+  font:13px/1.35 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  text-align:left;
+}
+.official-song[hidden],.reading-actions .song-reveal[hidden]{display:none!important}
+.official-song:focus{outline:0}
+.official-song .song-label{display:flex;align-items:center;gap:3px;padding-inline:6px 1px;height:42px}
+.song-disc {
+  box-sizing:border-box;flex:none;width:23px;height:23px;display:inline-block;position:relative;
+  border:1px solid #73716a;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50%,#383836 0 1px,#191918 1px 3px);
+}
+.song-disc::after {
+  content:"";position:absolute;inset:32%;border-radius:50%;
+  background:radial-gradient(circle,#171716 0 23%,#c9b8a3 30% 100%);
+}
+.official-song .song-source {
+  min-width:0;flex:1;align-self:stretch;display:flex;align-items:center;gap:6px;
+  margin-left:4px;color:inherit;text-decoration:none;white-space:nowrap;
+}
+.official-song .song-source strong {font:500 15px/1.25 "Songti SC",SimSun,Georgia,serif;letter-spacing:.025em}
+.official-song .song-source span {font-size:10px;color:#b7b4ab}
+.official-song .song-source i {font:11px Arial,sans-serif}
+.official-song .song-label button {
+  display:grid;place-items:center;padding:0 4px;min-width:34px;min-height:40px;
+  background:transparent;color:#c3c1ba;box-shadow:none;border:0;border-radius:0;
+  font:400 12px/1.2 "Microsoft YaHei",sans-serif;cursor:pointer;
+}
+.official-song :is(button,a):hover {color:#fff}
+.official-song :is(button,a):focus-visible {outline:1px solid #e9dac5;outline-offset:-2px}
+.official-song .song-frame,.official-song iframe {width:100%;height:52px}
+.official-song iframe {display:block;max-width:none;box-sizing:border-box;border:0;background:#fff}
+.official-song.is-compact {
+  inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+  pointer-events:none;padding:0;border:0;box-shadow:none;
+}
+.official-song.is-compact .song-frame {width:calc(var(--song-width) - 8px)}
+.reading-actions .song-reveal {min-width:28px;justify-content:center}
+.reading-actions .song-disc {width:18px;height:18px}
+@media(max-width:600px),(max-height:430px) {
+  .official-song {--song-width:min(266px,calc(100vw - 20px))}
+  .official-song .song-label {height:40px}
+}
+@media(forced-colors:active){
+  .official-song,.song-disc{border-color:ButtonText}
+  .song-disc::after{background:ButtonText}
+}
+@media print{.official-song,.reading-actions .song-reveal{display:none!important}}

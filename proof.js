@@ -62,7 +62,10 @@
   }
   function label(index,announce){
     const entry=entries[index];
-    choices.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+    choices.forEach((button,i)=>{
+      button.setAttribute("aria-pressed",String(i===index));
+      entries[i].card.toggleAttribute("data-current",i===index);
+    });
     door.href=entry.url;door.setAttribute("aria-label","查看"+entry.title+"设计过程");
     read.href=entry.url;read.setAttribute("aria-label","查看"+entry.title+"设计过程");
     play.href="case-play.html?p="+entry.key;play.textContent=entry.action[1];

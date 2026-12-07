@@ -5,11 +5,24 @@
 <script>if(location.protocol!=="file:"){const s=document.createElement("style");s.textContent="@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";document.head.append(s)}</script>
 <meta name="theme-color" content="#141311">
 <title>作品长卷 · 何星霆</title>
-<link rel="stylesheet" href="share-view.css?v=edition1"><script defer src="share-view.js?v=edition1"></script>
+<link rel="stylesheet" href="share-view.css?v=edition1"><script defer src="share-view.js?v=urls2"></script>
 <link rel="icon" type="image/svg+xml" href="media/stamp.svg">
-<link rel="stylesheet" href="case.css?v=1208work"><link rel="stylesheet" href="media-guard.css?v=1123e">
-<script defer src="catalog.js?v=1123e"></script><script defer src="case.js?v=1208workreturn"></script><script defer src="media-guard.js?v=1123e"></script>
-<link rel="stylesheet" href="folio-turn.css?v=1123turn7b">
+<link rel="stylesheet" href="case.css?v=reading2"><link rel="stylesheet" href="media-guard.css?v=1123e">
+<script defer src="catalog.js?v=reading2"></script><script defer src="case.js?v=reading2"></script><script defer src="media-guard.js?v=1123e"></script>
+<script>
+addEventListener("pagereveal", event => {
+  if (!event.viewTransition) return;
+  const from = window.navigation?.activation?.from?.url || document.referrer;
+  const side = !!from && /\/case-play(?:\.html)?\/?$/.test(new URL(from).pathname);
+  const root = document.documentElement;
+  root.toggleAttribute("data-from-workshop", side);
+  try {
+    const point = JSON.parse(sessionStorage.getItem("culture-atlas.fold." + (side ? 2 : 1)))?.[side ? 0 : 1];
+    if (Number.isFinite(point)) root.style.setProperty("--folio-hinge", Math.round(Math.max(.15, Math.min(.85, point)) * 100) + "%");
+  } catch {}
+});
+</script>
+<link rel="stylesheet" href="folio-turn.css?v=paper-fold5"><script defer src="folio-turn.js?v=paper-fold5"></script>
 </head>
 <body>
 <a class="skip" href="#reader">跳至作品画卷</a>

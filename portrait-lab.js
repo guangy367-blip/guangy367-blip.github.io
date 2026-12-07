@@ -49,7 +49,7 @@
   curve.moveTo(625,829);curve.bezierCurveTo(618,799,663,794,662,828);curve.bezierCurveTo(662,847,628,846,625,829);
   curve.moveTo(641,830);curve.quadraticCurveTo(634,848,627,867);
   curve.moveTo(660,828);curve.bezierCurveTo(720,875,759,921,783,980);curve.bezierCurveTo(823,1080,857,1127,928,1125);curve.bezierCurveTo(979,1127,1031,1092,1104,1149);
-  const probe=document.createElement("canvas").getContext("2d");
+  const probe=buffer(1,1).getContext("2d",{willReadFrequently:true});
   const motion=matchMedia("(prefers-reduced-motion:reduce)");
   let current=null,readable=true,particleFrame=0,expiry=0;
   const regionDeck={remaining:[],last:-1},effectDeck={remaining:[],last:-1};
@@ -104,13 +104,32 @@
     const el=document.createElement("canvas");
     el.width=w;el.height=h;return el;
   }
-  function pixelStamp(ctx,raw,side){
-    const tiles=Math.max(8,Math.round(side/10)),small=buffer(tiles,tiles);
-    small.getContext("2d").drawImage(raw,0,0,tiles,tiles);
+  function pixelStamp(ctx,raw,side,tones,face){
+    // Size the plates on the displayed print, including the small mobile portrait.
+    const scale=Math.max(.1,field.clientWidth/width);
+    const tile=Math.max(face?7:10,Math.min(30,(face?2.9:4.4)/scale));
+    const count=Math.max(6,Math.round(side/tile));
+    const small=buffer(count,count);
+    const press=small.getContext("2d",{willReadFrequently:true});
+    press.drawImage(raw,0,0,count,count);
+    if(tones){
+      // Open the original shadow tones into a few printable graphite values.
+      const image=press.getImageData(0,0,count,count);
+      const pixels=image.data,screen=[-1,1,1.5,-1];
+      for(let y=0;y<count;y++)for(let x=0;x<count;x++){
+        const i=(y*count+x)*4;
+        const light=(pixels[i]*.213+pixels[i+1]*.715+pixels[i+2]*.072)/255;
+        const tone=224*Math.pow(light,.72)+screen[(y%2)*2+x%2];
+        const ink=16+18*Math.round(tone/18);
+        pixels[i]=ink+1;pixels[i+1]=ink;pixels[i+2]=ink-1;
+      }
+      press.putImageData(image,0,0);
+    }
     ctx.imageSmoothingEnabled=false;
-    ctx.filter="contrast(1.17)";
     ctx.drawImage(small,0,0,side,side);
-    ctx.filter="none";
+    if(face){
+      ctx.globalAlpha=.32;ctx.drawImage(raw,0,0);ctx.globalAlpha=1;
+    }
   }
   function printStamp(ctx,raw,side,tones){
     ctx.fillStyle="#d6c8a9";ctx.fillRect(0,0,side,side);
@@ -162,7 +181,7 @@
     field.insertBefore(ink,svg);
     mark.ink=ink;
     const palettes=[
-      ["#e6d0ab","#d6a36d","#91aba4","#efdcbb"],
+      ["#878781","#a5a49c","#c1bfb7","#dbd8d0"],
       ["#f6d49b","#dc765e","#78aca8","#ead7b9"],
       ["#e0d4b1","#b6b098","#eee1c7","#8a9a89"],
       ["#f4d4a5","#e4b88e","#c7cfbc","#fff0d3"]
@@ -180,7 +199,7 @@
       grains.push({x,y,dx:Math.cos(phase)*kick,dy:Math.sin(phase)*kick,
         curve:(Math.random()-.45)*r*.42,lag:Math.random()*.17,
         size:smallest+Math.random()*(side*.008+1.1/displayScale),
-        shade:palettes[effect][Math.floor(Math.random()*4)]});
+        shade:palettes[effect][effect===0&&tones?Math.min(3,Math.floor(tones[i]/56)):Math.floor(Math.random()*4)]});
     }
     const start=performance.now();
     function draw(now){
@@ -227,7 +246,7 @@
       try{samples=source.getImageData(0,0,side,side)}catch{readable=false}
     }
     const tones=samples?.data;
-    if(effect===0)pixelStamp(ctx,raw,side);
+    if(effect===0)pixelStamp(ctx,raw,side,tones,part===parts[0]);
     if(effect===1)printStamp(ctx,raw,side,tones);
     if(effect===2)inkStamp(ctx,raw,side,tones);
     if(effect===3){
@@ -273,7 +292,20 @@
     updateControl();
     live.textContent=part.name+" · "+treatments[effect];
   }
-  svg.addEventListener("click",apply);
+  svg.addEventListener("click",event=>{
+    if(event.detail && readable && photo.naturalWidth){
+      const box=svg.getBoundingClientRect();
+      const x=(event.clientX-box.left)*width/box.width;
+      const y=(event.clientY-box.top)*height/box.height;
+      // Paths are generous at the fingertips. Leave transparent gaps untouched.
+      probe.clearRect(0,0,1,1);
+      probe.drawImage(photo,-x,-y,width,height);
+      try{
+        if(probe.getImageData(0,0,1,1).data[3]<36)return;
+      }catch{readable=false}
+    }
+    apply();
+  });
   svg.addEventListener("keydown",event=>{
     if(event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key===" "||event.key==="Enter"){

@@ -1,11 +1,47 @@
-/* A short sheet transition connects the index to the continuous artwork reader. */
-/* Each document opts in before external styles load. */
-@media(prefers-reduced-motion:no-preference){
- ::view-transition-old(root){animation:folio-leave .31s ease-out both}
- ::view-transition-new(root){animation:folio-open .38s cubic-bezier(.21,.73,.23,1) both}
- @keyframes folio-leave{to{opacity:.55;transform:translateY(-7px)}}
- @keyframes folio-open{from{clip-path:inset(0 0 100% 0);transform:translateY(9px)}to{clip-path:inset(0);transform:translateY(0)}}
+/* Keep all navigation and work controls in the live document during a page turn. */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-folio-arrival] {
+    /* A faint second layer keeps the shape readable while the fold opens.
+       Using a mask also preserves native touch and keyboard hit targets. */
+    mask-image: linear-gradient(#000, #000), linear-gradient(rgb(0 0 0 / .22), rgb(0 0 0 / .22));
+    mask-repeat: no-repeat;
+    animation: folio-spread 425ms cubic-bezier(.22,.56,.15,1) both;
+  }
+  [data-folio-arrival="side"] { animation-name: folio-side; }
+  [data-folio-return] { animation-duration: 315ms; }
+  @keyframes folio-spread {
+    from { mask-position: 50% var(--folio-hinge,50%), center; mask-size: 100% 8%, 100% 100%; }
+    to { mask-position: center, center; mask-size: 100% 100%, 100% 100%; }
+  }
+  @keyframes folio-side {
+    from { mask-position: var(--folio-hinge,50%) 50%, center; mask-size: 8% 100%, 100% 100%; }
+    to { mask-position: center, center; mask-size: 100% 100%, 100% 100%; }
+  }
 }
-@media(prefers-reduced-motion:reduce){
- ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.001ms!important}
+/* The photograph is the only captured layer in the long reader. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(folio-art) {
+    animation: folio-ink-in 410ms cubic-bezier(.23,.52,.18,1) both;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(folio-art) {
+    animation: folio-ink-out 140ms ease-out both;
+    mix-blend-mode: normal;
+  }
+  [data-from-workshop]::view-transition-new(folio-art) { animation-name: folio-side-in; }
+  @keyframes folio-ink-in {
+    from { clip-path: inset(var(--folio-hinge,47%) 0 calc(94% - var(--folio-hinge,47%)) 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes folio-side-in {
+    from { clip-path: inset(0 calc(94% - var(--folio-hinge,47%)) 0 var(--folio-hinge,47%)); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes folio-ink-out { to { opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .001ms !important; }
 }

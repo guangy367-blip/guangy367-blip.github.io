@@ -93,3 +93,91 @@
 .static-plates h2{margin:0;padding:10px 16px;border-top:1px solid var(--rule);font-size:15px;font-weight:500}
 .static-plates img{display:block;width:100%;height:auto}
 @media(max-width:780px){.static-reader{display:block}.static-intro{position:static;max-height:none}.static-intro h1{margin-top:14px}}
+
+/* Keep reader controls live while the incoming plate develops on screen. */
+@media(prefers-reduced-motion:no-preference){
+  :root{view-transition-name:none}
+  .chapter>img[fetchpriority="high"]{view-transition-name:folio-art}
+  ::view-transition,::view-transition-group(*),::view-transition-image-pair(*),
+  ::view-transition-old(*),::view-transition-new(*){pointer-events:none}
+}
+
+/* A complete print and its editorial caption share one spread. */
+#pages, .end {max-width:1440px}
+.plate-reading {
+  display:grid;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);
+  align-items:baseline;
+  column-gap:clamp(20px,4vw,72px);
+  padding:clamp(24px,3vw,50px) clamp(22px,4.7vw,82px);
+  color:var(--fg);
+  background:var(--bg);
+  border-block-end:1px solid var(--rule);
+  line-height:1.6;
+}
+.plate-reading h2, .static-plates .plate-reading h2 {
+  margin:0;
+  padding:0;
+  border:0;
+  font:400 clamp(1.3rem,1.9vw,2rem)/1.4 Georgia,"Songti SC",STSong,SimSun,serif;
+  text-wrap:balance;
+}
+.plate-reading .plate-author {
+  display:block;
+  margin-top:.5em;
+  color:var(--muted);
+  font:400 .78rem/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+.plate-reading p {
+  max-width:35em;
+  margin:0;
+  color:#d1cbc0;
+  font-size:clamp(1rem,1.12vw,1.15rem);
+  line-height:1.85;
+  overflow-wrap:anywhere;
+}
+.plate-reading>.reading-detail {
+  grid-column:2;
+  width:min(100%,22rem);
+  height:auto;
+  margin-top:1rem;
+}
+@media(min-width:781px) {
+  .chapter.upright {
+    padding:clamp(20px,3vw,50px) clamp(20px,3.8vw,62px);
+    border-block-end:1px solid var(--rule);
+    background:#171614;
+  }
+  .chapter.upright>.plate-art {
+    width:min(100%,calc(90vh * var(--plate-ratio)));
+    width:min(100%,calc(90svh * var(--plate-ratio)));
+    margin-inline:auto;
+  }
+  .chapter.upright>.plate-reading {border:0;padding:24px 0 0;background:transparent}
+  .chapter.upright>.case-proof {grid-column:1/-1;margin-top:clamp(18px,3vw,44px)}
+}
+@media(min-width:1050px) {
+  .chapter.upright.with-reading {
+    display:grid;
+    grid-template-columns:minmax(0,min(67%,calc(90svh * var(--plate-ratio)))) minmax(15rem,22rem);
+    align-items:center;
+    justify-content:center;
+    column-gap:clamp(24px,4vw,92px);
+  }
+  .chapter.upright.with-reading>.plate-art {width:100%}
+  .chapter.long-print>.plate-art {grid-column:1;grid-row:1}
+  .chapter.long-print>.plate-reading {grid-column:2;grid-row:1}
+  .chapter.upright>.plate-reading {display:block;padding:0}
+  .chapter.upright .plate-reading p {margin-top:1em}
+}
+@media(min-width:781px) and (max-width:1049px) {
+  .chapter.long-print>.plate-reading {padding:0 0 24px}
+}
+@media(max-width:680px) {
+  .plate-reading {display:block;padding:20px clamp(18px,5vw,30px) 24px}
+  .plate-reading p {margin-top:.55em}
+  .plate-reading h2 .plate-author {display:inline-block;margin:0 0 0 .8em;vertical-align:middle}
+}
+@media(forced-colors:active) {
+  .plate-reading p,.plate-reading .plate-author {color:CanvasText}
+}

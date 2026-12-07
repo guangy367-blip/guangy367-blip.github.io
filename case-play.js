@@ -26,7 +26,8 @@
       : document.referrer;
     if(!previous) return;
     const source=new URL(previous), destination=new URL(reader,location.href);
-    if(source.origin!==destination.origin || source.pathname!==destination.pathname || (!fixedReader && (source.searchParams.get("p") || "monkey")!==key)) return;
+    const pagePath=url=>url.pathname.replace(/\.html$/, "");
+    if(source.origin!==destination.origin || pagePath(source)!==pagePath(destination) || (!fixedReader && (source.searchParams.get("p") || "monkey")!==key)) return;
     event.preventDefault();
     history.back();
   });

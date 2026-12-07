@@ -194,6 +194,9 @@
   async function drawPage() {
     const token = ++generation;
     const entry = project.pages[currentPage];
+    const share = $("reader").querySelector("[data-share-view]");
+    share.dataset.sharePath = "boards/read/" + project.id + ".html#p-" + (currentPage + 1);
+    share.dataset.shareTitle = project.title + " · 第 " + (currentPage + 1) + " 页 · 何星霆";
     const image = new Image();
     const art = $("art");
     const compact = useReadingSize(entry);
