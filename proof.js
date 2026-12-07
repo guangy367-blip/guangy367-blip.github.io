@@ -5,10 +5,10 @@
   const switcher = section?.querySelector(".view-switch");
   if (!cards || !switcher || switcher.dataset.proofReady) return;
   const actions = {
-    monkey:["磁吸摆件","试试磁吸","五只灵猴，一座太湖石。"],
-    cabinet:["抽屉装置","打开抽屉","拉开抽屉，四个小贼各有神情。"],
-    beasts:["桌面陪伴","换块心愿牌","五只瑞兽，各自抱着一枚心愿。"],
-    dufu:["茅屋纸巾盒","抽一张诗","纸巾掠过屋脊，诗里的风有了形状。"]
+    monkey:{kind:"磁吸摆件",play:"试试磁吸",description:"五只灵猴，一座太湖石。",pair:"magnet",companion:"抱住猴"},
+    cabinet:{kind:"抽屉装置",play:"打开抽屉",description:"拉开抽屉，四个小贼各有神情。",pair:"reveal",companion:"偷看"},
+    beasts:{kind:"桌面陪伴",play:"换块心愿牌",description:"五只瑞兽，各自抱着一枚心愿。",pair:"wish",companion:"问问龟"},
+    dufu:{kind:"茅屋纸巾盒",play:"抽一张诗",description:"纸巾掠过屋脊，诗里的风有了形状。",pair:"paper",companion:"猴子感冒了"}
   };
   const entries = [...cards.querySelectorAll(".card")].map(card=>{
     const url = new URL(card.href);
@@ -23,13 +23,14 @@
   const table = document.createElement("div");
   table.id="proof-table";table.className="object-index proof-table";
   table.innerHTML = `<div class="object-display proof-pile"><a class="object-door"><span class="object-space"></span></a><div class="object-legend"><span class="object-material"></span><span class="object-english" lang="en"></span></div></div>
-  <div class="object-register proof-copy"><div class="object-choices" role="group" aria-label="选择作品"></div><div class="object-actions"><a class="object-read">看设计过程</a><a class="object-play"></a></div></div>
+  <div class="object-register proof-copy"><div class="object-choices" role="group" aria-label="选择作品"></div><div class="object-actions"><a class="object-read">看设计过程</a><a class="object-play"></a><a class="object-pair">两件对读</a></div></div>
   <span class="object-sr" aria-live="polite" aria-atomic="true"></span>`;
   cards.before(table);
   const space = table.querySelector(".object-space");
   const door = table.querySelector(".object-door");
   const read = table.querySelector(".object-read");
   const play = table.querySelector(".object-play");
+  const pair = table.querySelector(".object-pair");
   const notice = table.querySelector(".object-sr");
   const material = table.querySelector(".object-material");
   const english = table.querySelector(".object-english");
@@ -44,15 +45,16 @@
   const choices = entries.map((entry,index)=>{
     const button=document.createElement("button");button.type="button";button.className="object-choice";
     const label=document.createElement("span");label.textContent=entry.title;
-    const kind=document.createElement("small");kind.textContent=entry.action[0];
+    const kind=document.createElement("small");kind.textContent=entry.action.kind;
     button.append(label,kind);button.setAttribute("aria-label","展示"+entry.title);
     table.querySelector(".object-choices").append(button);
     button.addEventListener("click",()=>choose(index,true));
-    button.addEventListener("pointerenter",e=>{
-      clearTimeout(hoverTimer);
-      if(e.pointerType==="mouse"&&desktop.matches)hoverTimer=setTimeout(()=>choose(index,false),140);
+    // A restored page may move a row under a stationary mouse.
+    button.addEventListener("pointermove",event=>{
+      if(event.pointerType!=="mouse" || !desktop.matches || index===selection || hoverTimer)return;
+      hoverTimer=setTimeout(()=>{hoverTimer=0;choose(index,false);},140);
     });
-    button.addEventListener("pointerleave",()=>clearTimeout(hoverTimer));
+    button.addEventListener("pointerleave",()=>{clearTimeout(hoverTimer);hoverTimer=0;});
     return button;
   });
   const returnKey=new URLSearchParams(location.search).get("work");
@@ -68,9 +70,11 @@
     });
     door.href=entry.url;door.setAttribute("aria-label","查看"+entry.title+"设计过程");
     read.href=entry.url;read.setAttribute("aria-label","查看"+entry.title+"设计过程");
-    play.href="case-play.html?p="+entry.key;play.textContent=entry.action[1];
-    material.textContent=entry.action[2];english.textContent=entry.english;
-    if(announce)notice.textContent=entry.title+" · "+entry.action[0];
+    play.href="case-play.html?p="+entry.key;play.textContent=entry.action.play;
+    material.textContent=entry.action.description;english.textContent=entry.english;
+    pair.href="pairs/"+entry.action.pair+".html";
+    pair.setAttribute("aria-label","并排看《"+entry.title+"》与《"+entry.action.companion+"》");
+    if(announce)notice.textContent=entry.title+" · "+entry.action.kind;
   }
   function loadObject(entry){
     if(images.has(entry.key))return images.get(entry.key);
@@ -115,7 +119,7 @@
   }
   function setMode(value){
     if(!modes.some(b=>b.dataset.view===value)||value===mode)return;
-    clearTimeout(hoverTimer);token++;
+    clearTimeout(hoverTimer);hoverTimer=0;token++;
     const before=mode;mode=value;const objects=value==="proof";
     section.dataset.indexView=value;table.hidden=!objects;cards.hidden=objects;
     cards.classList.toggle("list",value==="list");
@@ -154,7 +158,7 @@
     try{sessionStorage.setItem(departureKey,JSON.stringify({key:entries[index].key,mode}));}catch{}
   }
   entries.forEach((entry,i)=>entry.card.addEventListener("click",event=>depart(event,i)));
-  [door,read,play].forEach(link=>link.addEventListener("click",event=>depart(event,selection)));
+  [door,read,play,pair].forEach(link=>link.addEventListener("click",event=>depart(event,selection)));
   const fromHistory=history.state?.worksIndex;
   const returning=entries.findIndex(item=>item.key===returnKey);
   const ownHistory=fromHistory && (returning<0 || fromHistory.returnKey===returnKey);
@@ -165,7 +169,7 @@
     try{
       const departed=JSON.parse(sessionStorage.getItem(departureKey));
       const origin=document.referrer && new URL(document.referrer);
-      const fromWork=origin && origin.origin===location.origin && /\/(?:works\/[^/]+|case(?:-play)?)(?:\.html)?\/?$/.test(origin.pathname);
+      const fromWork=origin && origin.origin===location.origin && /\/(?:(?:works|pairs)\/[^/]+|case(?:-play)?)(?:\.html)?\/?$/.test(origin.pathname);
       if(departed && (departed.key===returnKey || fromWork))initialMode=departed.mode;
       sessionStorage.removeItem(departureKey);
     }catch{}

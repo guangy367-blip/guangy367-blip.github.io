@@ -18,6 +18,12 @@
       if (/^#chapter-[1-9]\d*$/.test(current.hash)) path.hash = current.hash;
       return path.href;
     }
+    if (/\/pairs\/(paper|magnet|reveal|wish)(?:\.html)?\/?$/.test(current.pathname)) {
+      current.pathname=current.pathname.replace(/(?:\.html)?\/?$/, ".html");
+      current.search="";
+      if (current.hash !== "#action") current.hash="";
+      return current.href;
+    }
     if (name === "boards") {
       const path = new URL(current);
       path.pathname = path.pathname.replace(/\/boards(?:\.html)?\/?$/,"/boards.html");

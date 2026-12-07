@@ -22,5 +22,16 @@
   sheet.addEventListener("keyup",event => {
     if (event.key === " ") {event.preventDefault();sheet.click();}
   });
+
+  // Air catches the free corner only when the visitor can see the sheet.
+  if("IntersectionObserver" in window){
+    let present=false;
+    const sync=()=>rig.toggleAttribute("data-paper-air",present && !document.hidden);
+    new IntersectionObserver(([entry])=>{
+      present=entry.isIntersecting && entry.intersectionRatio>=.8;
+      sync();
+    },{threshold:[0,.8]}).observe(sheet);
+    document.addEventListener("visibilitychange",sync);
+  }
   press(false);
 })();

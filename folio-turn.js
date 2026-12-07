@@ -5,7 +5,7 @@
   const depth = url => {
     const end = new URL(url).pathname.replace(/\/$/, "").replace(/\.html$/, "");
     if (end.endsWith("/case-play")) return 2;
-    return /\/(?:case|boards|works\/[^/]+)$/.test(end) ? 1 : 0;
+    return /\/(?:case|boards|(?:works|pairs)\/[^/]+)$/.test(end) ? 1 : 0;
   };
   document.addEventListener("click", event => {
     const link = event.target.closest?.("a[href]");

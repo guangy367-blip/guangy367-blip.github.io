@@ -145,6 +145,18 @@
   .cover-nav{min-height:39px;padding-top:0}.cover-nav .cover-menu-button{min-height:38px}
 }
 
+@media (pointer:coarse) and (max-width:900px), (orientation:landscape) and (max-height:545px) {
+  .camera-switch{padding-block:1px}
+  .camera-switch button[aria-pressed]{
+    position:relative;isolation:isolate;min-width:44px;min-height:44px;margin-block:-5px;padding-block:0;
+    border:0;border-radius:0;background:transparent;
+  }
+  .camera-switch button[aria-pressed]:hover{background:transparent}
+  .camera-switch button::before{position:absolute;content:"";inset:5px 0;z-index:-1;border-radius:99px;pointer-events:none}
+  .camera-switch button[aria-pressed=true]::before{background:#e9e6de}
+  .camera-switch button[aria-pressed=false]:hover::before{background:#22221f}
+}
+
 /* Group the name and profile link in one flow so larger phone text can wrap. */
 @media(max-width:860px) and (orientation:portrait){
  .intro-person{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:minmax(0,auto) auto;align-content:center;column-gap:8px;row-gap:clamp(12px,3.2svh,34px);padding:clamp(58px,10svh,110px) var(--edge) clamp(60px,10svh,118px)}

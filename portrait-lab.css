@@ -22,7 +22,29 @@
  background:radial-gradient(currentColor .75px,transparent .95px) center/3px 3px;
  transition:rotate .2s,background-color .2s
 }
-.portrait-tool[data-active=true]::before{content:"↶";display:grid;place-items:center;background:none;border:0;font:20px/13px Arial,sans-serif}
+.portrait-tool[data-active=true]::before {
+  content:"";
+  display:block;
+  width:12px;
+  height:12px;
+  box-sizing:border-box;
+  border:1.5px solid currentColor;
+  border-left-color:transparent;
+  border-radius:50%;
+  rotate:-45deg;
+}
+.portrait-tool[data-active=true]::after {
+  content:"";
+  position:absolute;
+  left:3px;
+  top:calc(50% - 5px);
+  width:4px;
+  height:4px;
+  border:solid currentColor;
+  border-width:0 0 1.5px 1.5px;
+  rotate:-9deg;
+}
+
 .portrait-tool:is(:hover,:focus-visible){color:#f2c8ad}
 .portrait-tool:is(:hover,:focus-visible)::before{rotate:-16deg}
 .portrait-tool:focus-visible{outline:1px solid currentColor;outline-offset:2px}

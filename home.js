@@ -21,15 +21,35 @@
     modes.forEach(el => el.setAttribute("aria-pressed",String(el === button)));
   }));
   const box=document.querySelector("#contact"), status=document.querySelector("#copy-status");
-  let contactOpener;
-  document.querySelectorAll("[data-contact]").forEach(b=>b.addEventListener("click",()=>{
-    contactOpener=b;
-    status.textContent="";box.showModal();document.body.style.overflow="hidden";
-  }));
+  const copyRequests=new WeakMap();
+  let contactOpener,priorOverflow;
+  document.querySelectorAll("[data-contact]").forEach(link=>{
+    if(typeof box.showModal!=="function")return;
+    link.setAttribute("aria-haspopup","dialog");
+    link.setAttribute("aria-controls",box.id);
+    link.addEventListener("click",event=>{
+      if(event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)return;
+      event.preventDefault();
+      if(box.open)return;
+      contactOpener=link;
+      priorOverflow=document.body.style.overflow;
+      status.textContent="";
+      box.showModal();
+      document.body.style.overflow="hidden";
+    });
+  });
   box.addEventListener("close",()=>{
-    document.body.style.overflow="";
+    box.querySelectorAll("[data-copy]").forEach(button=>copyRequests.delete(button));
+    document.body.style.overflow=priorOverflow || "";
     if(compact.matches && links.contains(contactOpener))menu.focus({preventScroll:true});
     contactOpener=null;
+  });
+  const code=document.querySelector(".channel-qr");
+  code?.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&code.open){
+      code.open=false;
+      code.querySelector("summary").focus({preventScroll:true});
+    }
   });
   box.addEventListener("click",e=>{if(e.target===box)box.close();});
   document.querySelector("#dismiss").addEventListener("click",()=>box.close());
@@ -72,20 +92,21 @@
     });
   }
 
-  const copyRequests = new WeakMap();
+
   document.querySelectorAll("[data-copy]").forEach(button => {
+    button.hidden=false;
     button.addEventListener("click", async () => {
       const field = document.getElementById(button.dataset.copy);
       const notice = button.closest(".channel-link")?.querySelector(".channel-feedback") || status;
       const name = field.getAttribute("aria-label") || field.labels?.[0]?.textContent || "内容";
-      const ticket = (copyRequests.get(button) || 0) + 1;
+      const ticket = {};
       copyRequests.set(button, ticket);
       let copied = false;
       try {
         await navigator.clipboard.writeText(field.value);
         copied = true;
       } catch {
-        if (!field.isConnected || field.closest("dialog:not([open])")) return;
+        if (copyRequests.get(button)!==ticket || !field.isConnected || field.closest("dialog:not([open])")) return;
         field.focus({preventScroll:true});
         field.select();
         try { copied = document.execCommand("copy"); } catch {}

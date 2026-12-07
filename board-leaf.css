@@ -3,11 +3,11 @@
   text-align:left;display:flex;align-items:end;justify-content:space-between;gap:8px 22px;
   border-top:1px solid var(--rule);padding:10px 0 11px;margin:0;
 }
-.static-sheet figcaption>div:first-child {display:flex;gap:4px 13px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.static-sheet figcaption>div:first-child {display:flex;gap:4px 13px;align-items:center;flex-wrap:wrap;min-width:0}
 .static-sheet figcaption strong {color:var(--ink,currentColor);font-weight:500;overflow-wrap:anywhere}
 .leaf-number,.leaf-links {white-space:nowrap}
 .leaf-number,.leaf-title {color:var(--dim);font-size:12px}
-.leaf-number {text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rule)}
+.leaf-number {display:inline-flex;align-items:center;min-height:32px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rule)}
 .leaf-number:is(:hover,:focus-visible) {text-decoration-color:currentColor}
 .leaf-title {display:none}
 .static-sheet:target .leaf-title {display:block;flex-basis:100%}
@@ -16,6 +16,7 @@
 .leaf-links a:first-child {text-decoration:none}
 .leaf-links a:focus-visible,.leaf-links a:hover {text-decoration:underline}
 .static-sheet .static-note {margin:14px auto 0}
+@media(pointer:coarse), (max-width:620px){.leaf-number {min-height:44px}}
 @media(max-width:620px){
   .static-work .static-sheet {margin-block:32px}
   .static-work .static-sheet figcaption {align-items:start;flex-direction:column;gap:1px;padding:8px 0 2px}

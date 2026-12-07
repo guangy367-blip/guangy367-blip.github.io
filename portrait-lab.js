@@ -51,16 +51,43 @@
   curve.moveTo(660,828);curve.bezierCurveTo(720,875,759,921,783,980);curve.bezierCurveTo(823,1080,857,1127,928,1125);curve.bezierCurveTo(979,1127,1031,1092,1104,1149);
   const probe=buffer(1,1).getContext("2d",{willReadFrequently:true});
   const motion=matchMedia("(prefers-reduced-motion:reduce)");
-  let current=null,readable=true,particleFrame=0,expiry=0;
-  const regionDeck={remaining:[],last:-1},effectDeck={remaining:[],last:-1};
-  function sizeField(){
-    const scale=Math.min(host.clientWidth/width,host.clientHeight/height);
-    field.style.width=width*scale+"px";
-    field.style.height=height*scale+"px";
+  let current=null,readable=true,particleFrame=0,expiry=0,fieldScale=1;
+  let sourcePrint=null,sourceExpiry=0;
+  function releaseSource(){
+    clearTimeout(sourceExpiry);
+    sourcePrint?.bitmap?.close();
+    sourcePrint=null;
   }
-  if("ResizeObserver" in window)new ResizeObserver(sizeField).observe(host);
-  else window.addEventListener("resize",sizeField,{passive:true});
-  if (!("ResizeObserver" in window)) requestAnimationFrame(sizeField);
+  function prepareSource(){
+    if(!window.createImageBitmap||!photo.complete||!photo.naturalWidth)return;
+    if(sourcePrint?.url!==photo.currentSrc){
+      releaseSource();
+      const print=sourcePrint={url:photo.currentSrc,bitmap:null};
+      // Decode the already loaded responsive print while the pointer is down.
+      createImageBitmap(photo).then(bitmap=>{
+        if(sourcePrint===print && print.url===photo.currentSrc)print.bitmap=bitmap;
+        else bitmap.close();
+      }).catch(()=>{});
+    }
+    clearTimeout(sourceExpiry);
+    sourceExpiry=setTimeout(releaseSource,6000);
+  }
+  field.addEventListener("pointerdown",prepareSource,{capture:true,passive:true});
+  field.addEventListener("focusin",prepareSource);
+  photo.addEventListener("load",releaseSource);
+  window.addEventListener("pagehide",releaseSource);
+  const regionDeck={remaining:[],last:-1},effectDeck={remaining:[],last:-1};
+  function sizeField(box){
+    fieldScale=Math.min(box.width/width,box.height/height);
+    field.style.width=width*fieldScale+"px";
+    field.style.height=height*fieldScale+"px";
+  }
+  if("ResizeObserver" in window)new ResizeObserver(([entry])=>sizeField(entry.contentRect)).observe(host);
+  else {
+    const resize=()=>sizeField({width:host.clientWidth,height:host.clientHeight});
+    window.addEventListener("resize",resize,{passive:true});
+    requestAnimationFrame(resize);
+  }
 
   function updateControl(){
     const modified=Boolean(current);
@@ -106,7 +133,7 @@
   }
   function pixelStamp(ctx,raw,side,tones,face){
     // Size the plates on the displayed print, including the small mobile portrait.
-    const scale=Math.max(.1,field.clientWidth/width);
+    const scale=Math.max(.1,fieldScale);
     const tile=Math.max(face?7:10,Math.min(30,(face?2.9:4.4)/scale));
     const count=Math.max(6,Math.round(side/tile));
     const small=buffer(count,count);
@@ -160,14 +187,21 @@
       return;
     }
     const palette=[[22,27,25],[54,58,51],[100,101,85],[162,155,132],[207,194,161],[232,220,187]];
-    const result=ctx.createImageData(side,side);
-    for(let i=0;i<tones.length;i+=4){
-      const pixel=i/4,x=pixel%side,y=Math.floor(pixel/side);
-      const grain=((x*13+y*11+(x*y)%17)%21)-10;
-      const tone=tones[i]+grain+6*Math.sin(x*.12+y*.042);
-      const c=palette[Math.max(0,Math.min(5,Math.floor(tone/41)))];
-      result.data[i]=c[0]+grain*.48;result.data[i+1]=c[1]+grain*.4;
-      result.data[i+2]=c[2]+grain*.34;result.data[i+3]=tones[i+3];
+    const result=ctx.createImageData(side,side),output=result.data;
+    const sinX=new Float64Array(side),cosX=new Float64Array(side);
+    for(let x=0;x<side;x++){
+      sinX[x]=Math.sin(x*.12);cosX[x]=Math.cos(x*.12);
+    }
+    // The same six inks and the same grain; evaluate the wave by row and column.
+    for(let y=0,i=0;y<side;y++){
+      const sinY=Math.sin(y*.042),cosY=Math.cos(y*.042),row=y*11;
+      for(let x=0;x<side;x++,i+=4){
+        const grain=((x*13+row+(x*y)%17)%21)-10;
+        const tone=tones[i]+grain+6*(sinX[x]*cosY+cosX[x]*sinY);
+        const c=palette[Math.max(0,Math.min(5,Math.floor(tone/41)))];
+        output[i]=c[0]+grain*.48;output[i+1]=c[1]+grain*.4;
+        output[i+2]=c[2]+grain*.34;output[i+3]=tones[i+3];
+      }
     }
     ctx.putImageData(result,0,0);
   }
@@ -188,7 +222,7 @@
     ];
     const grains=[];
     const count=Math.round(36+side*.24);
-    const displayScale=Math.max(.12,field.clientWidth/width);
+    const displayScale=Math.max(.12,fieldScale);
     const smallest=Math.max(side*.009,1.25/displayScale);
     for(let attempt=0;grains.length<count&&attempt<count*13;attempt++){
       const x=Math.random()*side,y=Math.random()*side,dx=x-r,dy=y-r;
@@ -202,9 +236,15 @@
         shade:palettes[effect][effect===0&&tones?Math.min(3,Math.floor(tones[i]/56)):Math.floor(Math.random()*4)]});
     }
     const start=performance.now();
+    let nextPaint=start;
     function draw(now){
       if(current!==mark)return;
       const t=Math.min(1,(now-start)/1050);
+      if(t>=1){stopParticles();return;}
+      // Printing the same small grains at 120–240 Hz adds cost without changing their path.
+      if(now+.5<nextPaint){particleFrame=requestAnimationFrame(draw);return;}
+      nextPaint+=1000/60;
+      if(nextPaint<=now)nextPaint=now+1000/60;
       ctx.clearRect(0,0,side,side);
       for(const grain of grains){
         const u=Math.min(1,Math.max(0,(t-grain.lag)/(1-grain.lag)));
@@ -227,8 +267,7 @@
       ctx.globalCompositeOperation="destination-in";
       ctx.drawImage(surface,0,0);
       ctx.globalCompositeOperation="source-over";
-      if(t<1)particleFrame=requestAnimationFrame(draw);
-      else stopParticles();
+      particleFrame=requestAnimationFrame(draw);
     }
     particleFrame=requestAnimationFrame(draw);
   }
@@ -240,7 +279,7 @@
     const surface=buffer(side,side),raw=buffer(side,side);
     const ctx=surface.getContext("2d"),source=raw.getContext("2d",{willReadFrequently:true});
     if(!ctx||!source)return;
-    source.drawImage(photo,-left,-top,width,height);
+    source.drawImage(sourcePrint?.bitmap||photo,-left,-top,width,height);
     let samples=null;
     if(readable){
       try{samples=source.getImageData(0,0,side,side)}catch{readable=false}
@@ -268,9 +307,14 @@
     if(samples){
       // Also preserve fine red fringe pixels outside the hand-traced thread.
       const red=cut.createImageData(side,side);
-      for(let i=0;i<tones.length;i+=4)red.data[i+3]=tones[i]-tones[i+1]>7&&tones[i]-tones[i+2]>9?255:0;
-      cut.putImageData(red,0,0);
-      ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(trim,0,0);
+      let hasRed=false;
+      for(let i=0;i<tones.length;i+=4){
+        if(tones[i]-tones[i+1]>7&&tones[i]-tones[i+2]>9){red.data[i+3]=255;hasRed=true;}
+      }
+      if(hasRed){
+        cut.putImageData(red,0,0);
+        ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(trim,0,0);
+      }
     }
     surface.className="portrait-stamp";
     surface.setAttribute("aria-hidden","true");
@@ -299,7 +343,7 @@
       const y=(event.clientY-box.top)*height/box.height;
       // Paths are generous at the fingertips. Leave transparent gaps untouched.
       probe.clearRect(0,0,1,1);
-      probe.drawImage(photo,-x,-y,width,height);
+      probe.drawImage(sourcePrint?.bitmap||photo,-x,-y,width,height);
       try{
         if(probe.getImageData(0,0,1,1).data[3]<36)return;
       }catch{readable=false}
@@ -315,7 +359,7 @@
   });
   field.addEventListener("keydown",event=>{if(event.key==="Escape"&&current){event.preventDefault();reset()}});
   control.addEventListener("click",()=>{if(current)reset();else apply()});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden&&current)reset()});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseSource();if(current)reset()}});
   window.addEventListener("film-progress",()=>{if(current&&host.closest("[inert]"))reset()});
   motion.addEventListener("change",()=>{if(current)reset()});
   updateControl();
