@@ -55,8 +55,10 @@
     button.addEventListener("pointerleave",()=>clearTimeout(hoverTimer));
     return button;
   });
+  const returnKey=new URLSearchParams(location.search).get("work");
+  const departureKey="portfolio-index-departure";
   function remember(){
-    try{history.replaceState({...history.state,worksIndex:{key:entries[selection].key,mode}}, "",location.href)}catch{}
+    try{history.replaceState({...history.state,worksIndex:{key:entries[selection].key,mode,returnKey}}, "",location.href)}catch{}
   }
   function label(index,announce){
     const entry=entries[index];
@@ -142,12 +144,44 @@
     if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){ignoreClickBefore=performance.now()+500;move(dx<0?1:-1);}
   });
   door.addEventListener("click",e=>{if(performance.now()<ignoreClickBefore)e.preventDefault();});
-  entries.forEach((entry,i)=>entry.card.addEventListener("click",()=>{selection=requested=i;remember();}));
+  function depart(event,index){
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    selection=requested=index;
+    remember();
+    try{sessionStorage.setItem(departureKey,JSON.stringify({key:entries[index].key,mode}));}catch{}
+  }
+  entries.forEach((entry,i)=>entry.card.addEventListener("click",event=>depart(event,i)));
+  [door,read,play].forEach(link=>link.addEventListener("click",event=>depart(event,selection)));
   const fromHistory=history.state?.worksIndex;
-  const remembered=entries.findIndex(item=>item.key===fromHistory?.key);
+  const returning=entries.findIndex(item=>item.key===returnKey);
+  const ownHistory=fromHistory && (returning<0 || fromHistory.returnKey===returnKey);
+  const remembered=ownHistory?entries.findIndex(item=>item.key===fromHistory.key):returning;
   if(remembered>=0)selection=requested=remembered;
+  let initialMode=ownHistory?fromHistory.mode:"proof";
+  if(returning>=0 && !ownHistory){
+    try{
+      const departed=JSON.parse(sessionStorage.getItem(departureKey));
+      const origin=document.referrer && new URL(document.referrer);
+      const fromWork=origin && origin.origin===location.origin && /\/(?:works\/[^/]+|case(?:-play)?)(?:\.html)?\/?$/.test(origin.pathname);
+      if(departed && (departed.key===returnKey || fromWork))initialMode=departed.mode;
+      sessionStorage.removeItem(departureKey);
+    }catch{}
+  }
   label(selection,false);
-  setMode(modes.some(b=>b.dataset.view===fromHistory?.mode)?fromHistory.mode:"proof");
+  setMode(modes.some(b=>b.dataset.view===initialMode)?initialMode:"proof");
+  if(returning>=0 && !ownHistory && location.hash==="#works"){
+    const restoreFocus=()=>requestAnimationFrame(()=>{
+      if(document.activeElement!==document.body && document.activeElement!==section)return;
+      const current=mode==="proof"?choices[selection]:entries[selection].card;
+      current.focus({preventScroll:true});
+      if(mode!=="proof"){
+        const bounds=current.getBoundingClientRect();
+        if(bounds.top>innerHeight-64 || bounds.bottom<68)current.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+      }
+    });
+    if(document.readyState==="complete")restoreFocus();
+    else addEventListener("pageshow",restoreFocus,{once:true});
+  }
   if("IntersectionObserver" in window){
     const watch=new IntersectionObserver(rows=>{if(rows.some(r=>r.isIntersecting)){near=true;if(mode==="proof")choose(requested,false);else showPlates();watch.disconnect();}},{rootMargin:"300px"});
     watch.observe(section);

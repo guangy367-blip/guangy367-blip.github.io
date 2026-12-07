@@ -411,7 +411,7 @@
   window.addEventListener("hashchange", () => {if(projects.length) route();});
   async function loadCatalog() {
     try {
-      const response = await fetch("boards/catalog.json?v=screen10");
+      const response = await fetch("boards/catalog.json?v=reading85");
       if (!response.ok) throw Error();
       const data = await response.json();
       projects = data.projects;

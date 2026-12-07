@@ -226,6 +226,7 @@
       if (previous) groups.get(previous.key).project.removeAttribute("data-active");
       group.project.setAttribute("data-active","");
       $("work-select").value=record.key;
+      for(const link of document.querySelectorAll("[data-work-index]"))link.href="index.html?work="+record.key+"#works";
       document.querySelectorAll("[data-work-intro]").forEach(p=>{p.textContent=catalog[record.key].intro;});
       if(fixedWork) {
         document.body.dataset.work=record.key;
