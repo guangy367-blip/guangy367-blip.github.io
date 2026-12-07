@@ -17,6 +17,18 @@
   const tokenArt = index => "media/caseplay-token-" + index + ".svg";
   const root = byId("interactive");
   byId("return").href = reader;
+  byId("return").addEventListener("click", event => {
+    if(event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || history.length<2) return;
+    const nav=window.navigation;
+    const previous=nav?.currentEntry
+      ? nav.entries().find(entry=>entry.index===nav.currentEntry.index-1)?.url
+      : document.referrer;
+    if(!previous) return;
+    const source=new URL(previous), destination=new URL(reader,location.href);
+    if(source.origin!==destination.origin || source.pathname!==destination.pathname || (source.searchParams.get("p") || "monkey")!==key) return;
+    event.preventDefault();
+    history.back();
+  });
   byId("activity").textContent = activity;
   byId("work-caption").textContent = title;
   document.body.dataset.work = key;
@@ -59,21 +71,48 @@
       ["sleeper","睡着的","帽檐遮住了眼睛，他还在打瞌睡。"]
     ];
     root.innerHTML=frame('<div class="cabinet-box"><div class="drawer-well"><div id="cast" class="cast"></div></div><button id="drawer" class="drawer" type="button" aria-expanded="false" aria-controls="cast" aria-label="拉开木抽屉"><img src="'+art("brass")+'" alt="" draggable="false"></button></div>',
-      '<h2>谁在偷东西？</h2><p>向下拉铜环，逐个点看藏在抽屉里的小官。</p><button id="toggle" class="action">拉开抽屉 ↓</button><p id="found" class="counter"></p>');
+      '<h2>谁在偷东西？</h2><p>向下拉铜环，点一点抽屉里的小官。</p><div class="cab-actions"><button id="toggle" class="action">拉开抽屉 ↓</button><button id="reshuffle" class="utility" hidden>换个藏法</button></div><p id="found" class="counter"></p>');
     let p=0, open=false;
     const drawer=byId("drawer"), box=root.querySelector(".cabinet-box"), figures=byId("cast"), found=new Set();
     const buttons=cast.map(([id,label,story],i)=>{
       const b=document.createElement("button"); b.type="button";b.className="actor";b.setAttribute("aria-label","查看第"+(i+1)+"个角色");
       b.innerHTML='<img draggable="false" alt="" src="'+art(id)+'">';
+      const tag=document.createElement("span");
+      tag.className="cast-label";
+      tag.textContent=label;
+      tag.hidden=true;
+      b.append(tag);
       b.addEventListener("click",()=>{
         found.add(i);
+        tag.hidden=false;
         buttons.forEach(c=>c.removeAttribute("data-picked"));b.setAttribute("data-picked","");
         b.setAttribute("aria-label",label+"，再查看");
         if(!reduced()) b.animate([{transform:"translateY(0)"},{transform:"translateY(-10px)",offset:.45},{transform:"translateY(0)"}],{duration:340});
         byId("found").textContent=found.size+" / 4 已辨认";
+        byId("reshuffle").hidden=found.size!==cast.length;
         announce(label+" · "+story);
       });
       figures.append(b);return b;
+    });
+    byId("reshuffle").addEventListener("click",()=>{
+      settle(false);
+      found.clear();
+      const order=Array.from(figures.children);
+      const first=order[0];
+      for(let j=order.length-1;j>0;j--){
+        const k=Math.floor(Math.random()*(j+1));
+        [order[j],order[k]]=[order[k],order[j]];
+      }
+      if(order[0]===first) order.push(order.shift());
+      order.forEach((b,j)=>{
+        b.querySelector(".cast-label").hidden=true;
+        b.setAttribute("aria-label","查看第"+(j+1)+"个角色");
+        figures.append(b);
+      });
+      byId("found").textContent="";
+      byId("reshuffle").hidden=true;
+      byId("toggle").focus({preventScroll:true});
+      announce("四位小官换了位置。再开一次抽屉吧。");
     });
     function draw(v) {
       p=bounded(v);box.style.setProperty("--pull",p);
@@ -84,6 +123,7 @@
       drawer.setAttribute("aria-expanded",String(open));drawer.setAttribute("aria-label",open?"合上木抽屉":"拉开木抽屉");
       byId("toggle").textContent=open?"合上抽屉 ↑":"拉开抽屉 ↓";
       if(!open) { buttons.forEach(b=>b.removeAttribute("data-picked"));announce(""); }
+      if(open && found.size===0) byId("found").textContent="0 / 4 已辨认";
     }
     pull(drawer,()=>p,(start,dy)=>{box.classList.remove("settle");draw(start+dy/(box.clientHeight*.48))},
       (start,dy,cancel)=>settle(cancel?open:(Math.abs(dy)>12?dy>0:p>.5)),()=>settle(!open));
@@ -93,7 +133,7 @@
   function beasts() {
     const roles=[["dragon","小龙","祥瑞 · 生机"],["pixiu","小貔貅","纳福 · 聚财"],["qilin","小麒麟","温和 · 守护"],["lion","小石狮","镇宅 · 安定"],["xuanwu","小玄武","稳重 · 长久"]];
     const wishes=["自在","平安","如意","顺心","安定","喜乐"];
-    root.innerHTML=frame('<div class="plinth"><div class="desk-shadow"></div><img id="pet" class="pet" alt=""><div class="display-token" id="dock"><img id="worn" alt="" hidden></div></div><div class="specimen-caption"><b id="role-name"></b><span id="quality"></span></div>',
+    root.innerHTML=frame('<div class="plinth"><div class="desk-shadow"></div><img id="pet" class="pet" alt=""><button type="button" class="display-token" id="dock" aria-controls="tokens"><img id="worn" alt="" hidden></button></div><div class="specimen-caption"><b id="role-name"></b><span id="quality"></span></div>',
       '<h2>桌面的守护</h2><p>选一只瑞兽，再点一枚祝愿牌，让它吸附在底座。</p><div id="pets" class="pet-options" role="group" aria-label="选择瑞兽"></div><div id="tokens" class="token-options" role="group" aria-label="选择祝愿牌"></div><button class="utility" id="detach">取下祝愿牌</button>');
     const pet=byId("pet"), worn=byId("worn"), dock=byId("dock"), selections=Array(roles.length).fill(-1);
     let active=0, flight=null;
@@ -105,12 +145,24 @@
       tokenButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(wish===i)));
       worn.hidden=wish<0;dock.classList.toggle("occupied",wish>=0);
       if(wish>=0){worn.src=tokenArt(wish);worn.alt=wishes[wish]+"祝愿牌";}
+      dock.setAttribute("aria-label",wish<0?"为"+name+"挑一枚祝愿牌":"更换"+name+"的「"+wishes[wish]+"」祝愿牌");
       byId("detach").disabled=wish<0;
     }
     roles.forEach(([,name],i)=>{
       const b=document.createElement("button");b.type="button";b.textContent=name;
       b.onclick=()=>{flight?.cancel();active=i;draw();announce(selections[i]<0?name+"的底座空着。":name+"已佩戴「"+wishes[selections[i]]+"」。")};
       petButtons.push(b);byId("pets").append(b);
+    });
+    dock.addEventListener("click",()=>{
+      const toggle=root.querySelector(".panel-toggle");
+      if(toggle?.getAttribute("aria-expanded")==="false") toggle.click();
+      const picked=tokenButtons[Math.max(0,selections[active])];
+      picked.focus();
+      picked.scrollIntoView({block:"nearest",inline:"nearest"});
+      byId("tokens").classList.remove("token-focus");
+      if(!reduced()){
+        requestAnimationFrame(()=>byId("tokens").classList.add("token-focus"));
+      }
     });
     wishes.forEach((name,i)=>{
       const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","吸附"+name+"祝愿牌");
@@ -129,15 +181,35 @@
 
   function dufu() {
     const verses=[["八月秋高风怒号","卷我屋上三重茅"],["茅飞渡江洒江郊","高者挂罥长林梢"],["安得广厦千万间","大庇天下寒士俱欢颜"]];
-    root.innerHTML=frame('<div class="wind" aria-hidden="true"><i></i><i></i><i></i></div><div class="cottage"><i class="aperture"></i><img id="sheet" alt="" draggable="false" src="'+art("tissue")+'"><img class="house" alt="伏在茅屋顶上的杜甫纸巾盒" draggable="false" src="'+art("cottage")+'"><button id="grip" aria-label="从屋顶抽一张纸巾"></button></div>',
-      '<h2>茅屋为秋风所破歌</h2><p>向上抽出屋顶的纸巾，随风读一句杜诗。</p><div class="poem" id="poem" aria-hidden="true"><span>杜甫</span><b>风从纸上起</b></div><button id="pluck" class="action">抽一张纸 ↑</button>');
+    root.innerHTML=frame('<div class="wind" aria-hidden="true"><i></i><i></i><i></i></div><div class="cottage"><i class="aperture"></i><img id="sheet" alt="" draggable="false" src="'+art("tissue")+'"><img class="house" alt="伏在茅屋顶上的杜甫纸巾盒" draggable="false" src="'+art("cottage")+'"><button id="grip" aria-label="从屋顶抽一张纸巾"></button></div><div class="verse-print" id="poem" hidden><span class="verse-author">杜甫</span><p id="verse-first"></p><p id="verse-last"></p></div>',
+      '<h2>茅屋为秋风所破歌</h2><p>向上抽一张纸，读一句屋顶上的诗。</p><button id="pluck" class="action">抽一张纸 ↑</button><div id="verse-index" class="verse-index" role="group" aria-label="重读已抽到的诗句" hidden></div>');
     const room=root.querySelector(".stage"),sheet=byId("sheet"),unit=root.querySelector(".cottage"), poem=byId("poem");
-    let p=0,n=0,busy=false;
+    const archive=byId("verse-index");
+    let p=0,n=0,busy=false,printing=null;
+    function readVerse(index) {
+      const verse=verses[index];
+      byId("verse-first").textContent=verse[0]+"，";
+      byId("verse-last").textContent=verse[1]+"。";
+      poem.hidden=false;
+      if(!archive.children[index]){
+        const bookmark=document.createElement("button");
+        bookmark.type="button";
+        bookmark.textContent=verse[0].slice(0,2);
+        bookmark.setAttribute("aria-label","重读「"+verse[0]+"」");
+        bookmark.addEventListener("click",()=>readVerse(index));
+        archive.append(bookmark);
+      }
+      Array.from(archive.children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+      archive.hidden=archive.children.length<2;
+      announce(verse.join("，")+"。");
+      printing?.cancel();
+      if(!reduced()) printing=poem.animate([{opacity:.25,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:430,easing:"ease-out"});
+    }
     function draw(value) {p=bounded(value);unit.style.setProperty("--pull",p);}
     function release() {
       if(busy)return;busy=true;
-      const verse=verses[n++%verses.length];poem.innerHTML='<span>杜甫</span><b>'+verse[0]+'，<br>'+verse[1]+'。</b>';
-      announce("第"+n+"张，"+verse.join("，")+"。");byId("pluck").textContent="再抽一张 ↑";
+      readVerse(n++%verses.length);
+      byId("pluck").textContent="再抽一张 ↑";
       function reload() {draw(0);room.classList.remove("blow");busy=false;}
       if(reduced()){reload();return;}
       room.classList.add("blow");

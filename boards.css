@@ -29,3 +29,26 @@ footer{margin:clamp(45px,6vw,85px) auto 0;padding-block:20px;border-top:1px soli
 .search-lens{position:relative;width:13px;height:13px;border:1.4px solid var(--dim);border-radius:50%;margin:0 3px 2px 0}.search-lens::after{content:"";position:absolute;width:6px;height:1.4px;background:var(--dim);bottom:-2px;right:-4px;transform:rotate(45deg)}
 #no-matches{text-align:center;padding:clamp(42px,8vw,120px) 16px}#reset-search{margin-top:12px;color:var(--dim);text-decoration:underline;text-underline-offset:5px}
 @media(max-width:700px){.toolbar{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:12px}#filters{gap:1px}.catalog-search{margin-inline:4px;max-width:100%}.catalog-search input{width:100%;min-height:40px}.folio-title{padding-top:34px}}
+#resume-strip{display:flex;align-items:center;gap:16px;border-top:1px solid var(--rule);padding:5px 0}
+#resume-work{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:9px 0;color:var(--ink)}
+#resume-work>span,.end-of-work a>span,.saved-page{font-size:12px;color:var(--dim);font-weight:400}
+#resume-work strong,.end-of-work strong{font-weight:500;overflow-wrap:anywhere}
+#resume-work i,.end-of-work i{font:15px/1 Arial,sans-serif}
+#forget-work{min-height:40px;margin-left:auto;padding:5px;color:var(--dim);font-size:12px;flex:none}
+#resume-work:hover strong,#forget-work:hover,.end-of-work a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.saved-page{white-space:nowrap;flex:none}
+.end-of-work{border-top:1px solid var(--rule);margin-top:26px;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.end-of-work a{min-height:44px;padding:8px 0;display:inline-flex;align-items:center}
+.end-of-work .catalog-return{flex:none;color:var(--dim);font-size:13px}
+#related-work{justify-content:flex-end;gap:5px 12px;flex-wrap:wrap;text-align:end}
+@media(max-width:600px){
+ #resume-strip{gap:6px}
+ #resume-work{display:grid;grid-template-columns:1fr auto;column-gap:9px}
+ #resume-work>span:first-child{grid-column:1}
+ #resume-title{grid-row:2;grid-column:1}
+ #resume-page{grid-row:3;grid-column:1}
+ #resume-work i{grid-column:2;grid-row:2}
+ #forget-work{align-self:flex-start}
+ #related-work{display:grid;grid-template-columns:1fr auto;column-gap:7px}
+ #related-work>span{grid-column:1/3}
+}

@@ -31,6 +31,11 @@
       button.setAttribute("aria-label", item.title + "，第 " + (visible + 1) + " / " + count + " 页，" + action);
       button.title = action;
       button.firstElementChild.textContent = failed ? "重试" : "预翻";
+      const destination = manual && visible > 0 ? String(visible + 1) : "";
+      if ((link.dataset.previewPage || "") !== destination) {
+        link.dataset.previewPage = destination;
+        link.dispatchEvent(new Event("board-preview-page",{bubbles:true}));
+      }
     };
     setLabel();
 

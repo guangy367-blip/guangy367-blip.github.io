@@ -16,6 +16,7 @@
     {name:"山腰右缘",x:.86,y:.55}
   ];
   const start=[0,1,-1,-1,-1];
+  const past=[];
   let placed=start.slice(), selected=2, nearest=-1, moving=null, suppressClick=0;
   const poseImage=p=>"media/play-"+p.id+".webp";
   root.setAttribute("aria-labelledby","play-title");
@@ -25,7 +26,7 @@
       <div class="mp-pieces"></div><div class="mp-sockets"></div><img class="mp-ghost" alt="" draggable="false" hidden></div>
   </div><aside class="mp-bench"><div class="mp-bench-top"><h3>五种猴姿</h3><span class="mp-count"></span></div><p class="mp-instructions">选一只灵猴，拖到山石上的圆点。也可以依次点选猴子和位置。</p>
     <div class="mp-tray" role="group" aria-label="选择灵猴"></div>
-    <div class="mp-tools"><button type="button" class="mp-remove">取下灵猴</button><button type="button" class="mp-reset">还原</button></div><p class="mp-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="mp-tools"><button type="button" class="mp-remove">取下灵猴</button><button type="button" class="mp-undo">撤一步</button><button type="button" class="mp-reset">还原</button></div><p class="mp-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
   </aside></div>`;
   if (root.closest("#workshop")) {
     root.querySelector(".mp-head").remove();
@@ -40,6 +41,10 @@
     el.style.transform="translate("+(-p.anchor[0]*100)+"%,"+(-p.anchor[1]*100)+"%)";
   }
   function canPlace(index){ return !placed.includes(index); }
+  function remember() {
+    past.push({slots:placed.slice(),pose:selected});
+    if(past.length>16)past.shift();
+  }
   function render() {
     poses.forEach((p,i)=>{
       const s=sockets[placed[i]],tile=thumbButtons[i],figure=piecesOnStone[i];
@@ -47,12 +52,14 @@
       tile.classList.toggle("mp-on",!!s);
       tile.setAttribute("aria-label",p.label+(s?"，已放在"+s.name:"，待放置"));
       figure.hidden=!s;
+      figure.setAttribute("aria-pressed",String(i===selected));
       if(s){geometry(figure,p,s.x,s.y);figure.setAttribute("aria-label",s.name+"的"+p.label+"，选择并移动")}
     });
     ports.forEach((b,i)=>{b.hidden=!canPlace(i);b.title="吸附到"+sockets[i].name;b.setAttribute("aria-label","把"+poses[selected].label+"吸附到"+sockets[i].name)});
     const count=placed.filter(i=>i!==-1).length;
     $(".mp-count").textContent=count+" / 5 已吸附";
     $(".mp-remove").disabled=placed[selected]===-1;
+    $(".mp-undo").disabled=past.length===0;
     $(".mp-reset").disabled=placed.every((s,i)=>s===start[i]);
     root.classList.toggle("mp-complete",count===poses.length);
   }
@@ -62,6 +69,7 @@
   }
   function place(slot){
     if(!canPlace(slot))return;
+    remember();
     placed[selected]=slot;render();
     const count=placed.filter(i=>i>=0).length;
     status.textContent=count===poses.length?"五猴齐聚。还可以继续换位。":poses[selected].label+"已吸附在"+sockets[slot].name+"。";
@@ -127,6 +135,11 @@
   });
   sockets.forEach((s,i)=>{
     const b=button("mp-port",s.name);b.style.left=s.x*100+"%";b.style.top=s.y*100+"%";
+    const label=document.createElement("span");
+    label.className="mp-port-name";
+    label.textContent=s.name;
+    label.setAttribute("aria-hidden","true");
+    b.append(label);
     b.addEventListener("click",e=>{place(i);if(!e.detail)thumbButtons[selected].focus({preventScroll:true})});
     b.addEventListener("keydown",e=>{
       if(!["ArrowLeft","ArrowUp","ArrowDown","ArrowRight"].includes(e.key))return;
@@ -135,7 +148,15 @@
     });
     ports.push(b);$(".mp-sockets").append(b);
   });
-  $(".mp-remove").addEventListener("click",()=>{placed[selected]=-1;render();status.textContent="已取下"+poses[selected].label+"。";thumbButtons[selected].focus({preventScroll:true})});
-  $(".mp-reset").addEventListener("click",()=>{placed=start.slice();choose(2,false);status.textContent="已还原，趴卧猴和探头猴在山上。";thumbButtons[selected].focus({preventScroll:true})});
+  $(".mp-remove").addEventListener("click",()=>{remember();placed[selected]=-1;render();status.textContent="已取下"+poses[selected].label+"。";thumbButtons[selected].focus({preventScroll:true})});
+  $(".mp-reset").addEventListener("click",()=>{remember();placed=start.slice();choose(2,false);status.textContent="已还原，趴卧猴和探头猴在山上。";thumbButtons[selected].focus({preventScroll:true})});
+  $(".mp-undo").addEventListener("click",()=>{
+    const previous=past.pop();
+    if(!previous)return;
+    placed=previous.slots;
+    choose(previous.pose,false);
+    status.textContent="已恢复上一步的摆放。";
+    if(!past.length)thumbButtons[selected].focus({preventScroll:true});
+  });
   render();
 })();

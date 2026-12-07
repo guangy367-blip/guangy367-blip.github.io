@@ -156,3 +156,41 @@ button:disabled {opacity:.40;cursor:default}
   .pet-options button {min-height:39px}.token-options {margin:6px 0 0;padding-top:6px}
 }
 @media(prefers-reduced-motion:reduce){.settle .drawer,.cabinet-box.settle,.cabinet-box.settle::after,.blow .wind i{transition:none;animation:none}}
+
+.cab-actions {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cab-actions .utility {margin:0}
+.cast-label {position:absolute;left:50%;bottom:1%;transform:translateX(-50%);white-space:nowrap;padding:2px 6px;border-radius:2px;background:#201812ed;color:#f0e5d0;font-size:clamp(10px,1.7cqw,16px);line-height:1.35}
+.actor[data-picked] .cast-label {background:#e6d8bd;color:#282117}
+.actor[data-picked]::after {display:none}
+.display-token:hover,.display-token:focus-visible {border-color:#f1e6d7;background-color:#393128}
+.token-focus {animation:token-invitation .7s ease-out}
+@keyframes token-invitation {from{border-color:#d4c1a4}to{border-color:var(--rule)}}
+.stage.dufu .cottage {width:min(86cqw,101cqh);transform:translateY(8%)}
+.verse-print {position:absolute;top:5.5%;left:5%;z-index:1;color:#f2efdf;align-self:start;pointer-events:none}
+.verse-author {display:flex;align-items:center;gap:8px;margin-bottom:.66em;font:500 clamp(11px,1.3cqw,15px)/1.1 var(--sans);letter-spacing:.12em;color:#d4d4c4}
+.verse-author::before {content:"";width:20px;height:1px;background:currentColor}
+.verse-print p {margin:0;font:400 clamp(19px,2.7cqw,39px)/1.46 "Songti SC",STSong,SimSun,serif;letter-spacing:.04em;text-shadow:0 1px 6px #20231c}
+.verse-print p:last-child {padding-left:1em}
+.verse-index {display:flex;flex-wrap:wrap;gap:5px;margin-top:15px}
+.verse-index button {color:#c5c6b9;min-height:36px;padding:3px 9px;font:400 15px/1.25 "Songti SC",STSong,SimSun,serif;border-bottom:1px solid #bcb6a24d}
+.verse-index button[aria-pressed=true] {border-color:#ebdfc2;color:#f2efdf}
+body[data-work=dufu] #feedback {position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#interactive .mp-figure,#interactive .mp-pose {touch-action:none}
+.mp-figure[aria-pressed=true] img {filter:drop-shadow(0 0 1px #fbe7c4) drop-shadow(1px 3px 2px #251705a0)}
+.mp-port-name {position:absolute;top:75%;left:50%;z-index:2;transform:translateX(-50%);pointer-events:none;white-space:nowrap;padding:2px 6px;color:#f4eee3;background:#1e211cf0;border-radius:2px;font-size:12px;line-height:1.45;opacity:0}
+.mp-port:focus-visible .mp-port-name,.mp-port.mp-magnet .mp-port-name {opacity:1}
+@media(hover:hover){.mp-port:hover .mp-port-name {opacity:1}}
+@media(max-width:1024px) and (orientation:portrait) {
+  .stage.dufu .cottage {width:min(92cqw,100cqh)}
+  .verse-print {left:var(--gutter);top:6%}
+  .verse-print p {font-size:clamp(19px,4.5vw,31px)}
+  .verse-index {display:inline-flex;margin:0 0 0 9px;vertical-align:middle}
+  .verse-index button {min-height:44px;padding-inline:7px}
+}
+@media(max-height:400px) and (orientation:landscape) {
+  .verse-print {top:3%;left:1%}
+  .verse-print p {font-size:clamp(14px,4.5cqh,18px)}
+  .verse-author {margin-bottom:.3em}
+  .stage.dufu .cottage {transform:translate(7%,10%);width:min(78cqw,101cqh)}
+}
+@media(prefers-reduced-motion:reduce){.token-focus {animation:none}}

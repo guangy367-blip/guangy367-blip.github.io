@@ -64,3 +64,31 @@ body.honor-modal-open{overflow:hidden}
  .honor-viewer[open] .honor-dialog-head{animation:honor-fade .24s ease both}
  @keyframes honor-fade{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:none}}
 }
+/* A pair of printed leaves links each award to its exact project and certificate. */
+.award-feature{--paper-tone:#25251f;display:grid;grid-template-columns:minmax(210px,.72fr) minmax(0,1.45fr);align-items:center;gap:clamp(24px,4.5vw,80px);padding:clamp(16px,2.6vw,42px);margin-bottom:clamp(22px,3vw,46px);background:var(--paper-tone);border-block:1px solid #4a493e}
+.award-copy{padding-inline-start:clamp(0px,1.8vw,32px)}
+.award-year{margin:0 0 14px;color:#c3bbab;font-size:13px;letter-spacing:.08em}
+.award-rank{font:400 clamp(2.6rem,4.2vw,5rem)/1.15 var(--serif,SimSun,serif);letter-spacing:-.04em;color:#f7f0dd;margin:0}
+.award-event{margin:12px 0 clamp(18px,3vw,40px);color:#d3cdc0;font-size:clamp(14px,1.25vw,22px)}
+.award-select{display:flex;gap:16px;flex-wrap:wrap}
+.award-select button{min-height:44px;padding:0 0 3px;color:#b4ad9e;border-block-end:2px solid transparent}
+.award-select button[aria-pressed=true]{color:#f3e8ce;border-color:#cf9f7b}
+.award-spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.3vw,22px)}
+.award-leaf{display:grid;gap:0;align-items:stretch;min-width:0;color:#eee7d9;padding:0;text-align:left}
+.award-paper{display:grid;place-items:center;height:clamp(145px,19vw,310px);background:#37372e;padding:clamp(8px,1.4vw,24px);overflow:hidden;user-select:none;-webkit-touch-callout:none}
+.award-paper img{display:block;width:100%;height:100%;object-fit:contain;min-height:0;filter:drop-shadow(0 3px 4px #0004)}
+.award-caption{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:3px 0 0;color:#d6d0c3;font-size:clamp(12px,1vw,15px)}
+.award-caption i{font:inherit;color:#cfac87}
+.award-leaf:is(:hover,:focus-visible) .award-caption{text-decoration:underline;text-underline-offset:.3em;color:#fff5df}
+.award-select button:focus-visible,.award-leaf:focus-visible{outline:2px solid #dfb68e;outline-offset:3px}
+@media(max-width:700px){
+ .award-feature{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 12px}
+ .award-copy{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:baseline;padding:0}
+ .award-year,.award-rank,.award-event{grid-column:1/-1}
+ .award-year{margin-bottom:8px;font-size:12px}
+ .award-rank{font-size:clamp(31px,8.2vw,47px)}
+ .award-event{font-size:14px;margin:5px 0 2px}
+ .award-select{grid-column:1/-1}
+ .award-paper{height:clamp(128px,39vw,210px);padding:6px}
+ .award-caption{min-height:38px}
+}

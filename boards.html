@@ -5,9 +5,9 @@
 <meta name="theme-color" content="#141414"><meta name="description" content="何星霆设计作品展板，按作品类别在线翻阅。">
 <title>作品展板 · 何星霆</title>
 <link rel="icon" href="media/stamp.svg" type="image/svg+xml">
-<link rel="stylesheet" href="boards.css?v=graphite08">
+<link rel="stylesheet" href="boards.css?v=reading09">
 <link rel="stylesheet" href="board-deck.css?v=graphite08"><link rel="stylesheet" href="board-peek.css?v=1208"><link rel="stylesheet" href="board-reader.css?v=1208">
-<script src="board-deck.js?v=graphite08" defer></script><script src="board-peek.js?v=1208" defer></script><script src="board-reader.js?v=1208" defer></script><script src="boards.js?v=1208" defer></script>
+<script src="board-deck.js?v=graphite08" defer></script><script src="board-peek.js?v=reading09" defer></script><script src="board-reader.js?v=1208" defer></script><script src="boards-memory.js?v=reading09" defer></script><script src="boards.js?v=reading09" defer></script>
 </head>
 <body>
 <header class="mast"><a href="index.html">何星霆 <span lang="en">HE XINGTING</span></a><a href="index.html#works">返回作品索引</a></header>
@@ -15,7 +15,11 @@
 <section id="catalog" aria-labelledby="catalog-title">
   <h1 class="sr-only" id="catalog-title">作品展板</h1>
   <div id="board-deck"></div>
-  <header class="folio-title"><h2 id="index-title">展板目录</h2><span id="total" aria-live="polite"></span></header>
+  <header class="folio-title"><h2 id="index-title" tabindex="-1">展板目录</h2><span id="total" aria-live="polite"></span></header>
+  <div id="resume-strip" hidden>
+    <a id="resume-work"><span>继续阅读</span><strong id="resume-title"></strong><span id="resume-page"></span><i aria-hidden="true">→</i></a>
+    <button id="forget-work" type="button" title="移除这条阅读记录">移除</button>
+  </div>
   <div class="toolbar"><nav id="filters" aria-label="作品分类"></nav><label class="catalog-search"><span aria-hidden="true" class="search-lens"></span><input id="query" type="search" placeholder="搜索作品" aria-label="搜索作品名称或类别" autocomplete="off"></label></div>
   <div id="grid" aria-labelledby="index-title"></div>
   <div id="no-matches" hidden><p>没有找到符合条件的作品</p><button id="reset-search" type="button">查看全部作品</button></div>
@@ -25,6 +29,10 @@
   <header class="reading-title"><p id="category"></p><h1 id="project-title" tabindex="-1"></h1></header>
   <nav class="paging" aria-label="展板翻页"><label>页码 <select id="page-select"></select></label><div><button id="prev" type="button">上一页</button><button id="next" type="button">下一页</button></div></nav>
   <figure id="sheet" aria-busy="false"><canvas id="art" role="img"></canvas><figcaption id="caption"></figcaption></figure>
+  <nav class="end-of-work" aria-label="继续浏览作品" hidden>
+    <a class="catalog-return" href="boards.html">返回目录</a>
+    <a id="related-work"><span>下一件同类作品</span><strong></strong><i aria-hidden="true">→</i></a>
+  </nav>
 </section>
 <p id="status" role="status">正在整理展板…</p><button type="button" id="retry" hidden>重新载入</button>
 <noscript>请开启 JavaScript 以在线翻阅作品展板。</noscript>

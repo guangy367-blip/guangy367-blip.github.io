@@ -10,14 +10,60 @@
       el.onload=el.onerror=resolve;document.head.append(el);
     });
   }
-  let openRequested=location.hash==="#honors", showAll=null;
+  let openRequested=location.hash==="#honor-records", showAll=null;
   window.addEventListener("open-honors",()=>{
     openRequested=true;if(showAll) showAll(true);
     root.scrollIntoView({behavior:"instant"});
   });
-  // No certificate image is attached before a visitor selects a competition.
+  // The paired sheets are lazy-loaded. The full archive viewer opens on demand.
   Promise.all([loadIfNeeded(()=>Array.isArray(window.designHonorRecords),"honors-data.js"),
     loadIfNeeded(()=>Array.isArray(window.designCertificates),"honors-certs.js")]).then(init);
+
+function addAwardPairs(container, certificates, openScan) {
+    const pairs = [
+      {id:"monkey-traffic", name:"猴来猴往", title:"第九届中华设计奖", work:"猴来猴往 MONKEY TRAFFIC"},
+      {id:"elephant", name:"盲人摸象", title:"台湾国际学生创意设计大赛", work:"Blind Men and an Elephant"}
+    ].map(entry => ({...entry, cert:certificates.find(cert => cert.work === entry.work)}))
+     .filter(entry => entry.cert);
+    if (!pairs.length) { container.hidden = true; return; }
+
+    container.innerHTML = '<div class="award-copy"><p class="award-year"></p><p class="award-rank"></p><p class="award-event"></p><div class="award-select" role="group" aria-label="选看获奖作品"></div></div><div class="award-spread"><a class="award-leaf"><span class="award-paper"><img loading="lazy" decoding="async" draggable="false" alt=""></span><span class="award-caption">看作品展板 <i aria-hidden="true">↗</i></span></a><button class="award-leaf" type="button" aria-haspopup="dialog"><span class="award-paper"><img loading="lazy" decoding="async" draggable="false" alt=""></span><span class="award-caption">读获奖证书 <i aria-hidden="true">↗</i></span></button></div>';
+    const buttons = container.querySelector(".award-select");
+    const art = container.querySelector("a.award-leaf");
+    const proof = container.querySelector("button.award-leaf");
+    const spread = container.querySelector(".award-spread");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let active = 0;
+    const choices = pairs.map((entry, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = entry.name;
+      button.addEventListener("click", () => select(index));
+      buttons.append(button);
+      return button;
+    });
+    function select(index) {
+      const changed = active !== index;
+      active = index;
+      const {id,name,title,cert} = pairs[index];
+      choices.forEach((choice, i) => choice.setAttribute("aria-pressed", String(i === active)));
+      container.querySelector(".award-year").textContent = cert.year + " · 获奖作品";
+      container.querySelector(".award-rank").textContent = cert.level;
+      container.querySelector(".award-event").textContent = title;
+      art.href = "boards.html#" + id;
+      art.setAttribute("aria-label", "查看《" + name + "》作品展板");
+      art.querySelector("img").src = "boards/" + id + "/cover.webp";
+      proof.setAttribute("aria-label", "阅读《" + name + "》的" + cert.level + "证书");
+      proof.querySelector("img").src = cert.path;
+      if (changed && !reduced.matches && spread.animate) {
+        spread.getAnimations().forEach(animation => animation.cancel());
+        spread.animate([{opacity:.65, transform:"translateY(4px)"}, {opacity:1, transform:"none"}],
+          {duration:220, easing:"ease-out"});
+      }
+    }
+    proof.addEventListener("click", () => openScan(proof, [pairs[active].cert]));
+    select(active);
+  }
 
   function init() {
     const records=window.designHonorRecords || [], certs=window.designCertificates || [];
@@ -51,7 +97,8 @@
     });
     root.setAttribute("aria-labelledby","honors-title");
     root.innerHTML=`<div class="honor-heading"><div><p class="eyebrow"><i></i> SELECTED HONORS</p><h2 id="honors-title">荣誉档案 <span lang="en">honors</span></h2></div><button class="honor-switch" type="button" aria-expanded="false" aria-controls="honor-records"></button></div>
-      <div class="honor-tools" hidden><label>按年份<select aria-label="筛选荣誉年份"></select></label><label>检索荣誉<input type="search" placeholder="赛事、奖项或级别"></label><span class="honor-count" aria-live="polite"></span></div>
+      <div class="award-feature" role="group" aria-label="代表作品与获奖凭证"></div>
+      <div class="honor-tools" hidden><label>按年份<select aria-label="筛选荣誉年份"></select></label><label>检索荣誉<input type="search" placeholder="作品名、赛事或奖项"></label><span class="honor-count" aria-live="polite"></span></div>
       <ul class="honor-records" id="honor-records"></ul><div class="honor-more-scans" hidden><h3>其他证书</h3><div class="honor-scan-groups"></div></div>
       <button class="honor-fold" type="button" hidden>收起档案</button>
       <dialog class="honor-viewer" aria-labelledby="honor-gallery-title"><header class="honor-dialog-head"><div><span class="honor-dialog-type">证书档案</span><h3 id="honor-gallery-title"></h3><p class="honor-current-detail" aria-live="polite"></p></div><button class="honor-close" type="button">关闭</button></header>
@@ -64,10 +111,10 @@
     const textEl=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
     let expanded=false,active=[],index=0,opener;
     const defaults=[
-      rows.find(r=>r.family==="chinese"),rows.find(r=>r.date==="2026.08"&&r.family==="future"),
+      rows.find(r=>r.date==="2026.08"&&r.family==="future"),
       rows.find(r=>r.date==="2026.04"&&r.family==="milan")
     ].filter(Boolean);
-    const years=[...new Set(rows.map(r=>r.year))].sort((a,b)=>/^\d/.test(b)&&/^\d/.test(a)?b.localeCompare(a):/^\d/.test(a)?-1:/^\d/.test(b)?1:a.localeCompare(b));
+    const years=[...new Set([...rows.map(r=>r.year),...certs.map(c=>String(c.year || "")).filter(Boolean)])].sort((a,b)=>/^\d/.test(b)&&/^\d/.test(a)?b.localeCompare(a):/^\d/.test(a)?-1:/^\d/.test(b)?1:a.localeCompare(b));
     year.add(new Option("全部年份",""));years.forEach(y=>year.add(new Option(y,y)));
     const labelFor=c=>[c.year,c.title,c.level,c.work && "《"+c.work+"》"].filter((v,i,arr)=>v && arr.indexOf(v)===i).join(" · ");
     function selectImage(i) {
@@ -103,7 +150,7 @@
     }
     function draw() {
       sw.textContent=expanded?"收起全部":"查看完整档案";sw.setAttribute("aria-expanded",String(expanded));
-      tools.hidden=!expanded;$(".honor-fold").hidden=!expanded;list.replaceChildren();
+      $(".award-feature").hidden=expanded;tools.hidden=!expanded;$(".honor-fold").hidden=!expanded;list.replaceChildren();
       const query=search.value.toLocaleLowerCase().trim(),needle=s=>s.toLocaleLowerCase().includes(query);
       const found=expanded?rows.filter(r=>(!year.value||year.value===r.year)&&needle(r.date+" "+r.title+" "+r.level)):defaults;
       for(const row of found) {
@@ -112,18 +159,32 @@
         const files=groups.get(row.family);if(files?.length)item.append(galleryButton("查看同组证书",files,row));
         list.append(item);
       }
-      $(".honor-count").textContent=found.length+" 条履历记录";
-      if(!found.length){const empty=textEl("li","没有符合当前条件的履历记录。");empty.className="honor-empty";list.append(empty)}
-      const extras=$(".honor-scan-groups");extras.replaceChildren();
-      if(expanded){
-        for(const [key,files] of groups) {
-          if(rows.some(r=>r.family===key))continue;
-          if(year.value&&!files.some(c=>String(c.year)===year.value))continue;
-          if(!needle(files.map(c=>[c.title,c.level,c.group].join(" ")).join(" ")))continue;
-          extras.append(galleryButton(files[0].group,files));
+      const extras = $(".honor-scan-groups");
+      extras.replaceChildren();
+      let matchedScans = 0;
+      if (expanded) {
+        for (const [key, files] of groups) {
+          if (!query && rows.some(row => row.family === key)) continue;
+          const filtered = files.filter(cert => {
+            const translated = cert.work === "Blind Men and an Elephant" ? "盲人摸象" : "";
+            return (!year.value || String(cert.year) === year.value) &&
+              needle([cert.year, cert.group, cert.title, cert.level, cert.work, translated].join(" "));
+          });
+          if (!filtered.length) continue;
+          matchedScans += filtered.length;
+          const button = galleryButton(filtered[0].group + " · " + filtered.length + " 张", filtered);
+          extras.append(button);
         }
       }
-      extra.hidden=extras.childElementCount===0;
+      extra.hidden = !matchedScans;
+      extra.querySelector("h3").textContent = query ? "匹配的证书" : "其他证书";
+      $(".honor-count").textContent = found.length + " 条履历记录" +
+        (query && matchedScans ? " · " + matchedScans + " 张证书" : "");
+      if (!found.length && !matchedScans) {
+        const empty = textEl("li", "没有符合当前条件的荣誉或证书。");
+        empty.className = "honor-empty";
+        list.append(empty);
+      }
     }
     showAll=value=>{expanded=value;if(!value){year.value="";search.value=""}draw()};
     sw.addEventListener("click",()=>showAll(!expanded));
@@ -139,6 +200,11 @@
       if(e.key==="ArrowLeft" || e.key==="ArrowRight"){e.preventDefault();selectImage(index+(e.key==="ArrowLeft"?-1:1))}
     });
     dlg.addEventListener("close",()=>{document.body.classList.remove("honor-modal-open");img.removeAttribute("src");opener?.focus({preventScroll:true})});
+    addAwardPairs($(".award-feature"),certs,gallery);
+    window.addEventListener("hashchange", () => {
+      if(location.hash === "#honors") showAll(false);
+      if(location.hash === "#honor-records") showAll(true);
+    });
     showAll(openRequested);
   }
 })();

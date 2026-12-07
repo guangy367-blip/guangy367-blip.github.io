@@ -3,6 +3,12 @@
   const $ = id => document.getElementById(id);
   const catalog = window.catalog || {};
   const playNames = {monkey:"磁吸猴山",cabinet:"拉开抽屉",beasts:"为瑞兽配愿",dufu:"抽纸起风"};
+  const workshopPages = {
+    monkey:{chapter:5, image:"play-hanger.webp", action:"把灵猴挂上山石"},
+    cabinet:{chapter:6, image:"caseplay-thief.webp", action:"开一次抽屉，找出小贼"},
+    beasts:{chapter:9, image:"caseplay-qilin.webp", action:"给瑞兽配一枚祝愿牌"},
+    dufu:{chapter:4, image:"caseplay-cottage.webp", action:"从屋顶抽出一张诗"}
+  };
   const order = ["monkey", "cabinet", "beasts", "dufu"].filter(key => catalog[key]?.sections?.length);
   if (!order.length) { $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
 
@@ -77,6 +83,22 @@
         plates.push({info,img,loaded:false});
         entry.append(img);
       }
+      const workshop = workshopPages[key];
+      if (number === workshop.chapter) {
+        const invitation = node("a","chapter-workshop");
+        invitation.href = "case-play.html?p="+key+"&from="+number;
+        const piece = node("img");
+        piece.alt = "";
+        piece.draggable = false;
+        piece.loading = "lazy";
+        piece.src = "media/"+workshop.image;
+        const copy = node("span");
+        copy.append(node("small","","作品互动"),node("strong","",workshop.action));
+        const arrow = node("i","","↗");
+        arrow.setAttribute("aria-hidden","true");
+        invitation.append(piece,copy,arrow);
+        entry.append(invitation);
+      }
       entries.push({key,number,entry,link,firstPlate,title:section.title});
       $("pages").append(entry);
     }
@@ -140,7 +162,7 @@
   $("work-select").addEventListener("change",()=>jump(groups.get($("work-select").value).start,true));
   $("section-select").addEventListener("change",()=>jump(Number($("section-select").value),true));
   $("reader").addEventListener("keydown",e=>{
-    if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key))return;
+    if(e.target!==$("reader") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key))return;
     e.preventDefault();jump(Math.max(0,Math.min(entries.length-1,current+(e.key==="ArrowRight"?1:-1))),true);
   });
   measure();

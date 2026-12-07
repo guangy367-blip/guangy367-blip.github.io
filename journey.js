@@ -113,8 +113,11 @@
         const options={duration:540,easing:"cubic-bezier(.24,.69,.23,1)"};
         if(theme==="willow"||theme==="porcelain"){
           sheets.forEach((s,j)=>{s.classList.toggle("cm-current",i===j);(s.matches("button")?s:s.querySelector(".cm-activate")).setAttribute("aria-pressed",String(i===j))});
-          const text=theme==="willow"?["杨柳 · 柳枝发饰与淡绿长袍","燕妮 · 飞燕与飘带"][i]:"冠灵系列 · "+["汉","宋","明"][i];
-          art.querySelector(".cm-colophon").textContent=text;response.textContent=text;
+          const isWillow=theme==="willow";
+          const names=isWillow?["杨柳","燕妮"]:["冠灵 · 汉","冠灵 · 宋","冠灵 · 明"];
+          const notes=isWillow?["柳枝藏进发饰，淡绿的长袍取色于春柳。","燕妮腾身时，飘带顺着飞燕的弧线扬起。"]:["赭红卷纹沿着衣摆向上，呼应高冠上的红色。","浅青与米白收在交领和衣褶间，腰身留出大片素色。","深蓝花纹落在白色袍面，和身后的青花瓷相呼应。"];
+          art.querySelector(".cm-colophon").textContent=names[i];
+          response.textContent=notes[i];
           if(theme==="willow")frames(im,[{transform:"translateY(0) rotate(0)"},{transform:i?"translateY(-12px) rotate(4deg)":"translateY(-7px) rotate(-4deg)",offset:.36},{transform:"none"}],options);
           return;
         }
@@ -144,7 +147,9 @@
       <div class="cm-panels">${projects.map((p,i)=>`<section id="cm-panel-${i}" data-theme="${p.theme}" class="cm-panel" tabindex="0" role="tabpanel" aria-labelledby="${tabIds[i]}" hidden><div class="cm-copy">
         <p class="cm-meta"><time datetime="${p.year.replace(".","-")}">${p.year}</time><span>${p.category}</span></p><h3>${p.title}</h3>
         <p class="cm-client">${p.client}</p><p class="cm-description">${p.description}</p>
-        <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':`<p class="cm-response" role="status" aria-live="polite">${cues[i]}</p>`}</div>${art[i]}</section>`).join("")}</div></div>`;
+        <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>
+        ${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案 <span aria-hidden="true">↗</span></a>':""}</div>
+        <div class="cm-sample">${art[i]}${cues[i]?`<p class="cm-response" role="status" aria-live="polite">${cues[i]}</p>`:""}</div></section>`).join("")}</div></div>`;
     const buttons=[...host.querySelectorAll('[role="tab"]')],panels=[...host.querySelectorAll('[role="tabpanel"]')];
     wirePairs(host);
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");

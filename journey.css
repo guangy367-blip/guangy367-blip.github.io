@@ -136,3 +136,11 @@
  #journey .cm-pager{bottom:1%}#journey .cm-pager button{width:29px;height:29px}
 
 }
+
+#journey .cm-sample{min-width:0}
+#journey .cm-sample .cm-response{margin:10px 0 0;min-height:1.65em}
+@media(max-width:690px){
+ #journey .cm-sample{grid-area:art}
+ #journey .cm-sample .cm-response{margin-top:7px;line-height:1.6}
+ #journey .cm-pager button{width:clamp(34px,10.4vw,44px);height:42px}
+}
