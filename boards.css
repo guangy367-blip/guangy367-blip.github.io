@@ -67,6 +67,10 @@ footer{margin:clamp(45px,6vw,85px) auto 0;padding-block:20px;border-top:1px soli
 #project-title:focus,#index-title:focus{outline:0}
 #plate-note{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:22px;max-width:52em;margin:24px auto 0;border-top:1px solid var(--rule);padding:17px 0 5px}
 #note-heading{margin:0;padding-top:3px;font-size:13px;font-weight:500;color:var(--dim)}
+.board-pair-source{display:flex;align-items:center;gap:.65em;width:fit-content;max-width:100%;min-height:44px;margin:4px auto 0;color:var(--ink);font-size:14px;line-height:1.5;text-align:start;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rule)}
+.board-pair-source[hidden]{display:none}
+.board-pair-source:is(:hover,:focus-visible){text-decoration-color:currentColor}
+.board-pair-source:focus-visible{outline:1px solid currentColor;outline-offset:2px}
 #note-copy{font-size:16px;line-height:1.85;color:#e2e2df;text-wrap:pretty}
 @media(max-width:600px){
  #sheet{margin-inline:calc(8px - var(--gutter))}

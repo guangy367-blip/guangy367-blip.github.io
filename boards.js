@@ -13,6 +13,7 @@
   let firstRoute = true;
   const reading = window.boardReadingMemory;
   const baseTitle = document.title;
+  const pairSources = [...document.querySelectorAll("[data-pair-page]")];
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const covers = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -222,6 +223,11 @@
     $("caption").textContent = entry.title || label;
     $("plate-note").hidden = !entry.note;
     $("note-copy").textContent = entry.note || "";
+    const plateKey = project.id + "/" + (currentPage + 1);
+    for (const link of pairSources) {
+      if (link === document.activeElement && link.dataset.pairPage !== plateKey) $("page-select").focus({preventScroll:true});
+      link.hidden = link.dataset.pairPage !== plateKey;
+    }
     $("sheet").setAttribute("aria-busy", "true");
     $("page-select").selectedIndex = currentPage;
     $("prev").disabled = currentPage === 0;

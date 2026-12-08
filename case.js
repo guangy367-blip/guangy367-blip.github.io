@@ -185,6 +185,13 @@
     if (opening) title.append(node("small","plate-author","设计 / 何星霆"));
     const text = node("p","",reading.text);
     note.append(title,text);
+    if (reading.pair) {
+      const related=node("a","plate-comparison","与《"+reading.pair.name+"》对读");
+      related.href=reading.pair.href;
+      const arrow=node("span","","↗");arrow.setAttribute("aria-hidden","true");
+      related.append(arrow);
+      note.append(related);
+    }
     if (reading.detail) {
       const info = reading.detail;
       const detail = node("img","reading-detail");

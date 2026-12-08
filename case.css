@@ -136,6 +136,22 @@
   line-height:1.85;
   overflow-wrap:anywhere;
 }
+.plate-reading .plate-comparison {
+  display:inline-flex;
+  align-items:center;
+  justify-self:start;
+  grid-column:2;
+  width:fit-content;
+  max-width:100%;
+  min-height:44px;
+  gap:.55em;
+  margin-top:.4rem;
+  font-size:.92rem;
+  text-decoration:underline;
+  text-decoration-color:#858176;
+  text-underline-offset:.32em;
+}
+.plate-comparison:focus-visible{outline:2px solid #ece6d4;outline-offset:2px}
 .plate-reading>.reading-detail {
   grid-column:2;
   width:min(100%,22rem);

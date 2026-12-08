@@ -138,6 +138,20 @@
 }
 
 #journey .cm-sample{min-width:0}
+#journey .cm-actions{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 20px}
+#journey .cm-share{display:none;align-items:center;min-height:44px;padding:0 2px;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}
+.share-ready #journey .cm-share{display:inline-flex}
+#journey .cm-share:is(:hover,:focus-visible){color:var(--cream);text-decoration:underline;text-underline-offset:4px}
+#journey .cm-share:focus-visible{outline:1px solid var(--rust);outline-offset:2px}
+.cm-basic ol{padding:0;list-style:none;border-top:1px solid var(--cm-line)}
+.cm-basic li{padding:14px 0;line-height:1.65;border-bottom:1px solid var(--cm-line)}
+.cm-basic-pair{display:flex;align-items:center;gap:12px;max-width:400px;margin-top:8px;padding:10px 16px;background:#dfd8c7}
+.cm-basic-pair img{object-fit:contain;width:calc(50% - 6px);height:clamp(84px,16vw,145px)}
+.cm-basic a{display:inline-flex;align-items:center;min-height:44px;margin-right:14px;text-decoration:underline;text-underline-offset:4px}
+#cover-links .cm-nav-link{white-space:nowrap}
+.cm-nojs-nav{white-space:nowrap}
+@media(min-width:861px){.cm-nojs-nav{display:none}}
+@media(min-width:861px) and (max-width:1179px){#cover-links .cm-nav-link{display:none}}
 #journey .cm-sample .cm-response{margin:10px 0 0;min-height:1.65em}
 #journey .cm-sample{align-self:start}
 #journey .cm-toy-card{--card-h:min(68cqh,49cqw);top:40%}

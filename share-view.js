@@ -11,6 +11,7 @@
   let opener = null;
   function address(button) {
     const current = new URL(location.href);
+    if(button.dataset.shareView==="commission"&&button.dataset.sharePath)return button.dataset.sharePath;
     const name = current.pathname.replace(/\/$/,"").split("/").pop().replace(/\.html$/,"");
     const work = current.searchParams.get("p") || name;
     if (works.has(work) && (name === "case" || /\/works\/[^/]+\/?$/.test(current.pathname))) {

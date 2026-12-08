@@ -43,6 +43,8 @@
     {page:"25",label:"领座",alt:"雾靛领座伸手指向窗边的空桌"}
   ];
   const pageSource = page => "boards/hearth-story/"+page+".webp";
+  const keys = ["yangliu","khs","yushu","zodiac","liuli"];
+  const crownPages = [6,8,9];
   const bookSources = page => `media/commission-small/hearth-${page}.webp 640w, boards/hearth-story/screen/${page}.webp 1152w, ${pageSource(page)} 1680w`;
   const bookSizes="(max-width:690px) calc(100vw - 36px), (max-width:950px) 56vw, min(60vw,1100px)";
   const hearth = `<div class="cm-art cm-book">
@@ -51,18 +53,29 @@
       ${storyPages.map(({page,label},i)=>`<button type="button" aria-pressed="${i===0}" aria-label="选读第${Number(page)}页，${label}">${label}</button>`).join("")}
     </div><span class="cm-book-folio" aria-live="polite" aria-atomic="true">01 / 26</span></div>
   </div>`;
-  function wireBook(art,reduced) {
+  function wireBook(art,reduced,changed) {
     const image = art.querySelector("img");
     const folio = art.querySelector(".cm-book-folio");
     const buttons = [...art.querySelectorAll(".cm-book-pages button")];
-    let request = 0;
-    buttons.forEach((button,index)=>button.addEventListener("click",async()=>{
-      const ticket = ++request;
-      if(button.getAttribute("aria-pressed")==="true"){
-        folio.textContent = storyPages[index].page+" / 26";
+    const panel=art.closest(".cm-panel");
+    const link=panel.querySelector(".cm-book-link");
+    let request=0;
+    async function select(index,fromLink=false){
+      const ticket=++request;
+      const {page,alt}=storyPages[index];
+      buttons.forEach((item,i)=>item.setAttribute("aria-pressed",String(i===index)));
+      folio.textContent=page+" / 26";
+      panel.dataset.plate=String(Number(page));
+      link.href="boards.html#hearth-story"+(index?"/"+Number(page):"");
+      link.firstChild.textContent=index?"从第 "+Number(page)+" 页读故事集 ":"翻阅完整故事集 ";
+      if(!fromLink)changed();
+      if(!image.hasAttribute("src")){
+        image.dataset.file=pageSource(page);
+        image.dataset.sources=bookSources(page);
+        image.alt=alt;
         return;
       }
-      const {page,alt}=storyPages[index];
+      if(image.alt===alt&&image.complete&&image.naturalWidth)return;
       const next=new Image();
       next.sizes=bookSizes;
       next.srcset=bookSources(page);
@@ -80,16 +93,13 @@
       image.src=next.src;
       image.removeAttribute("data-file");
       image.alt=alt;
-      buttons.forEach((item,i)=>item.setAttribute("aria-pressed",String(i===index)));
-      folio.textContent=page+" / 26";
-      const link=art.closest(".cm-panel").querySelector(".cm-book-link");
-      link.href="boards.html#hearth-story/"+Number(page);
-      link.firstChild.textContent=index?"从第 "+Number(page)+" 页读故事集 ":"翻阅完整故事集 ";
-      if(!reduced.matches&&image.animate){
+      if(!fromLink&&!reduced.matches&&image.animate){
         image.getAnimations().forEach(animation=>animation.cancel());
         image.animate([{opacity:.5},{opacity:1}],{duration:240,easing:"ease-out"});
       }
-    }));
+    }
+    buttons.forEach((button,index)=>button.addEventListener("click",()=>select(index)));
+    return page=>select(Math.max(0,storyPages.findIndex(item=>Number(item.page)===page)),true);
   }
   function wirePairs(host) {
     const stage=host.querySelector(".cm-squeeze");
@@ -136,9 +146,9 @@
       e.preventDefault();release();button.click();
     });
   }
-  function wireArt(panel,reduced) {
+  function wireArt(panel,reduced,changed) {
     const art=panel.querySelector(".cm-art"),response=panel.querySelector(".cm-response"),theme=panel.dataset.theme;
-    if(theme==="hearth"){wireBook(art,reduced);return}
+    if(theme==="hearth")return wireBook(art,reduced,changed);
     const frames=(node,keys,options)=>{if(!reduced.matches&&node.animate){node.getAnimations().forEach(a=>a.cancel());node.animate(keys,options)}};
     const sheets=Array.from(art.querySelectorAll(theme==="willow"?".cm-character":theme==="porcelain"?".cm-prints figure":".cm-artwork"));
     sheets.forEach((sheet,i)=>{
@@ -162,8 +172,10 @@
           response.textContent=notes[i];
           if(theme==="porcelain"){
             const link=panel.querySelector(".cm-book-link");
-            link.href="boards.html#yushu-ip/"+[6,8,9][i];
+            panel.dataset.plate=String(crownPages[i]);
+            link.href="boards.html#yushu-ip/"+crownPages[i];
             link.firstChild.textContent="翻阅《"+names[i]+"》原稿 ";
+            changed();
           }
           if(theme==="willow")frames(im,[{transform:"translateY(0) rotate(0)"},{transform:i?"translateY(-12px) rotate(4deg)":"translateY(-7px) rotate(-4deg)",offset:.36},{transform:"none"}],options);
           return;
@@ -195,13 +207,36 @@
         <p class="cm-meta"><time datetime="${p.year.replace(".","-")}">${p.year}</time><span>${p.category}</span></p><h3>${p.title}</h3>
         <p class="cm-client">${p.client}</p><p class="cm-description">${p.description}</p>
         <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>
-        ${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案 <span aria-hidden="true">↗</span></a>':""}</div>
+        <div class="cm-actions">${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案 <span aria-hidden="true">↗</span></a>':""}<button type="button" class="cm-share" data-share-view="commission">分享此委托</button></div></div>
         <div class="cm-sample">${art[i]}${cues[i]?`<p class="cm-response" role="status" aria-live="polite">${cues[i]}</p>`:""}</div></section>`).join("")}</div></div>`;
     const buttons=[...host.querySelectorAll('[role="tab"]')],panels=[...host.querySelectorAll('[role="tabpanel"]')];
     wirePairs(host);
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");
-    panels.forEach(panel=>wireArt(panel,reduced));
     let active=-1,visible=false;
+    const restorers=panels.map(panel=>wireArt(panel,reduced,rememberChoice));
+    function selectedURL(){
+      const url=new URL(location.href);
+      url.searchParams.set("commission",keys[active]);
+      const plate=Number(panels[active].dataset.plate);
+      if(plate>1)url.searchParams.set("plate",plate);
+      else url.searchParams.delete("plate");
+      url.hash="journey";
+      return url;
+    }
+    function shareAddress(){
+      const url=selectedURL();
+      const share=panels[active].querySelector(".cm-share");
+      const copy=new URL(location.pathname,location.origin);
+      for(const key of ["commission","plate"])if(url.searchParams.has(key))copy.searchParams.set(key,url.searchParams.get(key));
+      copy.hash="journey";
+      share.dataset.sharePath=copy.href;
+      share.dataset.shareTitle=projects[active].title+" · 何星霆的委托设计";
+      return url;
+    }
+    function rememberChoice(){
+      const url=shareAddress();
+      if(url.href!==location.href)history.replaceState(history.state,"",url);
+    }
     const load=i=>{
       panels[i].querySelectorAll("img[data-file]").forEach(im=>{
         if(im.dataset.sources){im.srcset=im.dataset.sources;im.removeAttribute("data-sources")}
@@ -212,6 +247,7 @@
       if (active===index)return;
       const direction=active<0||index>active?1:-1;
       active=index;
+      shareAddress();
       if(visible)load(index);
       buttons.forEach((btn,i)=>{btn.setAttribute("aria-selected",String(i===index));btn.tabIndex=i===index?0:-1;panels[i].hidden=i!==index});
       if(focus)buttons[index].focus({preventScroll:true});
@@ -224,11 +260,11 @@
       }
     }
     buttons.forEach((btn,i)=>{
-      btn.addEventListener("click",()=>show(i));
+      btn.addEventListener("click",()=>{show(i);rememberChoice()});
       btn.addEventListener("keydown",event=>{
         const count=buttons.length;
         const next={ArrowLeft:(i+count-1)%count,ArrowRight:(i+1)%count,Home:0,End:count-1}[event.key];
-        if(next!==undefined){event.preventDefault();show(next,true)}
+        if(next!==undefined){event.preventDefault();show(next,true);rememberChoice()}
       });
     });
     // Swipe through the paper samples while leaving vertical page gestures native.
@@ -247,10 +283,27 @@
       if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.5){
         swipedAt=performance.now();
         show((active+(dx<0?1:buttons.length-1))%buttons.length);
+        rememberChoice();
       }
     });
     host.addEventListener("pointercancel",()=>{start=null});
     function selectFromHash() {
+      const addr=new URL(location.href);
+      const chosen=keys.indexOf(addr.searchParams.get("commission"));
+      if(addr.hash==="#journey"&&chosen!==-1){
+        show(chosen,false,false);
+        const plate=Number(addr.searchParams.get("plate"));
+        if(restorers[chosen])restorers[chosen](plate);
+        if(projects[chosen].theme==="porcelain"&&crownPages.includes(plate)){
+          panels[chosen].querySelectorAll(".cm-activate")[crownPages.indexOf(plate)].click();
+        }
+        shareAddress();
+        return true;
+      }
+      if(addr.hash!=="#journey"&&addr.searchParams.has("commission")){
+        addr.searchParams.delete("commission");addr.searchParams.delete("plate");
+        history.replaceState(history.state,"",addr);
+      }
       const index=tabIds.indexOf(location.hash.slice(1));
       if(index<0)return false;
       show(index);
@@ -265,6 +318,16 @@
       history.replaceState({...history.state,commissionReturn:{tab:active,pick:picks.indexOf(selected),top:link.getBoundingClientRect().top}},"");
     });
     const back=performance.getEntriesByType("navigation")[0]?.type==="back_forward"&&history.state?.commissionReturn;
+    const explicit=location.hash==="#journey"&&keys.includes(new URL(location.href).searchParams.get("commission"));
+    const positionKey="atlas.commission-position";
+    let saved=null;
+    try{saved=JSON.parse(sessionStorage.getItem(positionKey))}catch{}
+    window.addEventListener("pagehide",()=>{
+      const rect=host.getBoundingClientRect();
+      if(location.hash!=="#journey")return;
+      const top=rect.top<innerHeight&&rect.bottom>0?Math.round(rect.top):null;
+      try{sessionStorage.setItem(positionKey,JSON.stringify({href:location.href,top}))}catch{}
+    });
     if(back&&[2,4].includes(back.tab)){
       show(back.tab,false,false);
       load(back.tab);
@@ -276,6 +339,15 @@
         link.focus({preventScroll:true});
       }),{once:true});
     }else if(!selectFromHash())show(0);
+    if(explicit&&!back){
+      const isRestore=performance.getEntriesByType("navigation")[0]?.type!=="navigate";
+      window.addEventListener("pageshow",()=>requestAnimationFrame(()=>{
+        if(isRestore&&saved?.href===location.href&&saved.top===null)return;
+        const margin=parseFloat(getComputedStyle(host).scrollMarginTop)||0;
+        const top=isRestore&&saved?.href===location.href&&Number.isFinite(saved.top)?saved.top:margin;
+        window.scrollBy({top:host.getBoundingClientRect().top-top,behavior:"instant"});
+      }),{once:true});
+    }
     window.addEventListener("pageshow",()=>{
       if(!history.state?.commissionReturn)return;
       const state={...history.state};
