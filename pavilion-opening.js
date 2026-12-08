@@ -7,7 +7,7 @@
     if (!home || !profile) return;
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let phase, frame = 0, started = 0, anchorY = 0, touch = null;
+    let phase, frame = 0, started = 0, anchorY = 0, touch = null, loadingTimer = 0;
     let lastWheel = -Infinity, lastDelta = 0, residual = false, wheelOpening = false;
     let seen = Boolean(history.state?.pavilionIntroDone);
     const isCover = hash => !hash || hash === "#top" || hash === "#cover-reel";
@@ -28,6 +28,8 @@
     }
     function finish({remember = true, focus = false} = {}) {
       cancelAnimationFrame(frame);
+      clearTimeout(loadingTimer);
+      window.removeEventListener("pavilion:instrument-ready", roll);
       residual = playing() && wheelOpening;
       frame = 0;
       document.documentElement.removeAttribute("data-intro-playing");
@@ -51,6 +53,13 @@
       }
       frame = requestAnimationFrame(animate);
     }
+    function roll() {
+      clearTimeout(loadingTimer);
+      window.removeEventListener("pavilion:instrument-ready", roll);
+      if (phase !== "moving") return;
+      started = performance.now();
+      frame = requestAnimationFrame(animate);
+    }
     function start(input) {
       if (phase !== "waiting") return;
       wheelOpening = input === "wheel";
@@ -58,8 +67,13 @@
       if (seen || reduced.matches) { finish(); return; }
       document.documentElement.setAttribute("data-intro-playing", "");
       setPhase("moving");
-      started = performance.now();
-      frame = requestAnimationFrame(animate);
+      if (home.dataset.instrument) roll();
+      else {
+        // A gesture can arrive while the GLB is in flight. Remember it and
+        // start the real camera once the set is ready. Skip stays available.
+        window.addEventListener("pavilion:instrument-ready", roll, {once:true});
+        loadingTimer = setTimeout(roll, 4400);
+      }
     }
     function exempt(target) {
       return target instanceof Element &&
@@ -134,6 +148,15 @@
     if (seen || !isCover(location.hash) || scrollY > 32) finish({remember:false});
     else { setCamera(0); setPhase("waiting"); }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, {once:true});
-  else init();
+  // The server-rendered cover can receive a wheel before unrelated deferred
+  // scripts finish. Arm it as soon as the parser has created its profile.
+  if (document.getElementById("press-profile")) init();
+  else if (document.readyState === "loading") {
+    const observer = new MutationObserver(() => {
+      if (!document.getElementById("press-profile")) return;
+      observer.disconnect();
+      init();
+    });
+    observer.observe(document.documentElement,{childList:true,subtree:true});
+  }
 })();

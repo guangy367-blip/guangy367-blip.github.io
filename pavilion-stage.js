@@ -86,9 +86,7 @@ async function initialize() {
     const [T, module] = await Promise.all([
       import("./engine/three.module.min.js"), import("./pavilion-renderer.js?v=d58cfdfbdf"), coverPoster.decode()
     ]);
-    const src = coverPoster.currentSrc;
-    const [original, clean] = await Promise.all([image(src), image(src.replace("pavilion-instrument","pavilion-workshop"))]);
-    rig = await module.createInstrumentRenderer(T, surface, original, clean);
+    rig = await module.createInstrumentRenderer(T, surface, coverPoster);
     home.dataset.instrument = "webgl";
     lastCamera = Number(window.pavilionCameraPosition) || lastCamera;
     coverPhoto();
@@ -96,6 +94,8 @@ async function initialize() {
   } catch {
     home.dataset.instrument = "poster";
     home.removeAttribute("data-pavilion-ready");
+  } finally {
+    window.dispatchEvent(new Event("pavilion:instrument-ready"));
   }
 }
 coverPhoto();
