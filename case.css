@@ -201,3 +201,54 @@
 @media(forced-colors:active) {
   .plate-reading p,.plate-reading .plate-author {color:CanvasText}
 }
+
+/* Original objects and their working details precede the exhibition boards. */
+.case-opening {grid-column:1/-1; width:100%; color:#27251f; background:#e7e2d8; line-height:1.5; text-align:left}
+.case-object-intro {
+  display:grid; grid-template-columns:minmax(0,.74fr) minmax(0,1.55fr); align-items:center;
+  min-height:clamp(470px,77svh,860px); padding:clamp(38px,5.2vw,96px) clamp(28px,4.2vw,82px);
+  gap:clamp(16px,2vw,44px);
+}
+.case-object-heading {max-width:25em; position:relative; z-index:1}
+.case-object-type {margin:0 0 clamp(18px,2.8vw,42px); font-size:13px; letter-spacing:.13em; color:#645d51}
+.case-object-heading h2 {margin:0; font:400 clamp(40px,4.4vw,87px)/1.18 Georgia,"Songti SC","SimSun",serif; letter-spacing:-.025em; text-wrap:balance}
+.case-object-lead {margin:clamp(15px,2.1vw,34px) 0 0; font:400 clamp(15px,1.24vw,19px)/1.85 "Segoe UI","Microsoft YaHei",sans-serif; color:#514c42; text-wrap:pretty}
+.case-opening figure {padding:0; margin:0; background:none}
+.case-object-view {display:grid; place-items:center; min-width:0}
+.case-opening .case-object-view img {display:block; width:100%; height:clamp(320px,68svh,725px); object-fit:contain; margin:0}
+.case-opening-cabinet {background:#e4d7c2}
+.case-opening-beasts {background:#e7dfce}
+.case-opening-dufu {background:#e8dfce}
+.case-object-detail {
+  display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.9fr); align-items:center;
+  gap:clamp(27px,4.9vw,87px); padding:clamp(34px,5.3vw,96px) clamp(28px,5.1vw,100px);
+  background:#252520; color:#f0eadd;
+}
+.case-object-detail figure {overflow:hidden}
+.case-opening .case-object-detail img {display:block; width:100%; height:auto; object-fit:contain; margin:0}
+.case-object-detail h3 {font:400 clamp(23px,2.3vw,42px)/1.35 Georgia,"Songti SC","SimSun",serif; margin:0}
+.case-object-detail p {max-width:30em; font-size:clamp(14px,1.1vw,18px); line-height:1.86; color:#d0cbbb; margin:1em 0}
+.case-object-detail a {display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#aaa391; font-size:14px}
+.case-board-heading {margin:0; padding:18px clamp(20px,4.2vw,80px); background:#191815; color:#ded8cd; font:400 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; letter-spacing:.14em}
+.project-link>i {display:none}
+#static-reader>.case-opening {max-width:1440px; margin:0 auto}
+@media(max-width:960px) and (min-width:781px) {
+  .case-object-intro {grid-template-columns:minmax(0,.81fr) minmax(0,1.23fr); gap:12px}
+  .case-object-heading h2 {font-size:40px}
+}
+@media(max-width:780px) {
+  .case-object-intro {min-height:auto; grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr); padding:36px 6vw; gap:15px}
+  .case-opening .case-object-view img {height:clamp(250px,50svh,490px)}
+}
+@media(max-width:560px) {
+  .case-object-intro {display:flex; flex-direction:column; align-items:stretch; gap:17px; padding:30px 6vw 25px}
+  .case-object-type {font-size:12px; margin-bottom:9px}
+  .case-object-heading h2 {font-size:clamp(32px,9vw,46px)}
+  .case-object-heading {max-width:100%}
+  .case-object-lead {font-size:14px; line-height:1.68; margin:10px 0 0; max-width:30em}
+  .case-opening .case-object-view img {height:auto; max-height:52svh; min-height:0}
+  .case-object-detail {display:flex; flex-direction:column; align-items:stretch; gap:19px; padding:26px 6vw}
+  .case-object-detail h3 {font-size:24px}
+  .case-object-detail p {margin:.65em 0 .15em}
+  .case-board-heading {padding:14px 6vw}
+}

@@ -3,7 +3,7 @@
   const book = document.querySelector(".contents-book");
   if (!bar || !book || typeof book.showModal !== "function") return;
   const entries = [
-    ["#cover-reel","封面","media/hero-cover-sm.webp","红绳与树枝"],
+    ["#cover-reel","封面","media/link-cover-portfolio.jpg","何星霆 · 打印工作室"],
     ["#works","作品索引","media/gallery-monkey-01-s.webp","猴山 · 山石与灵猴"],
     ["#journey","委托设计","boards/hearth-story/cover.webp","一席炉火 · 琉璃兽"],
     ["#profile","设计师履历","media/badge-portrait.webp","何星霆"],

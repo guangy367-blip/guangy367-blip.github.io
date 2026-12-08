@@ -1,0 +1,92 @@
+#works {
+  --work-ink:#eee7d9;--work-muted:#b6ac9d;--work-rule:#554b40;--work-gold:#dfb982;
+  scroll-margin-top:clamp(46px,6vw,86px);color:var(--work-ink);
+  position:relative;isolation:isolate;background:#10100f;width:100%;margin-inline:0;
+  padding-inline:max(var(--margin),calc((100% - 1600px)/2));
+}
+#works:focus {outline:none}
+#works :is(a,button,select) {-webkit-tap-highlight-color:#d8b78021}
+.workshop-head {display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:clamp(21px,3.1vw,54px)}
+#works-title {margin:0;font:500 clamp(32px,4.05vw,72px)/1.15 "Songti SC",SimSun,serif;letter-spacing:-.045em}
+.workshop-head p {margin:0;color:var(--work-muted);font:400 clamp(12px,1vw,17px)/1.6 var(--sans);letter-spacing:.045em}
+.workshop-layout {display:grid;grid-template-columns:minmax(195px,.61fr) minmax(0,1.75fr);align-items:start;gap:clamp(25px,4vw,78px)}
+.workshop-index,.workshop-dock,.workshop-preview {min-width:0}
+.workshop-art {display:block;position:relative;width:100%;aspect-ratio:16/9;background:#151411}
+.workshop-art img {display:block;width:100%;height:100%;object-fit:contain}
+#works .workshop-art[hidden],#works #workshop-room[hidden] {display:none}
+.workshop-editions {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:0;border-top:1px solid var(--work-rule)}
+#works .press-edition {
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.3em;
+  min-height:clamp(63px,5.8vw,96px);padding:clamp(9px,1.1vw,18px) 0;
+  border-bottom:1px solid var(--work-rule);color:#e0d7c9;text-decoration:none;
+}
+#works .press-project {font:500 clamp(18px,1.7vw,31px)/1.28 "Songti SC",SimSun,serif;letter-spacing:.025em}
+#works .press-edition [lang=en] {font:400 clamp(11px,.9vw,15px)/1.22 Georgia,serif;color:var(--work-muted);letter-spacing:.018em}
+#works .press-edition[aria-current=true] {color:var(--work-gold);border-bottom-color:#a78860}
+#works .press-edition:is(:hover,:focus-visible) .press-project {text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+#works :is(a,select):focus-visible {outline:2px solid #e1bd88;outline-offset:3px}
+.workshop-archive:not([hidden]) {display:flex;align-items:center;gap:11px;justify-content:space-between;margin-top:clamp(15px,1.7vw,29px);color:var(--work-muted);font:400 clamp(11px,.85vw,14px)/1.3 var(--sans)}
+.workshop-archive span {white-space:nowrap}
+#press-archive {min-width:0;max-width:71%;height:39px;padding:0 .65em;background:#24221e;color:#ded4c4;border:1px solid var(--work-rule);border-radius:0;font:inherit}
+#workshop-room {position:relative;isolation:isolate;overflow:hidden;container-type:size;width:100%;aspect-ratio:1.64;background:#2a221b}
+.workshop-frame {
+  --scene-width:max(148cqw,200cqh);
+  position:absolute;width:var(--scene-width);aspect-ratio:1774 / 887;top:50%;
+  left:clamp(calc(100% - var(--scene-width)),calc(54% - var(--scene-width)*.685),0px);
+  transform:translateY(-50%);transform-origin:68.6% 55%;
+}
+.workshop-frame > picture,.workshop-frame > picture img,.workshop-frame > canvas,.workshop-frame .pavilion-fallback-object canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.workshop-frame :is(.workshop-plate,.pavilion-product,.pavilion-carriage,.pavilion-fallback-object) {visibility:hidden}
+.workshop-frame .workshop-poster,.workshop-frame .workshop-plate {z-index:0}
+.workshop-frame .pavilion-product,.workshop-frame .pavilion-fallback-object {z-index:1}
+.workshop-frame .pavilion-carriage {z-index:2}
+.workshop-frame .pavilion-fallback-object {position:absolute;pointer-events:none}
+.workshop-frame .pavilion-fallback-object img {display:block;width:100%;height:100%;object-fit:contain}
+[data-workshop-ready] .workshop-poster {opacity:0}
+[data-workshop-ready] :is(.workshop-plate,.pavilion-product) {visibility:visible}
+[data-workshop-fallback] :is(.workshop-plate,.pavilion-carriage,.pavilion-fallback-object) {visibility:visible}
+[data-workshop-fallback] .pavilion-product {visibility:hidden}
+[data-workshop-fallback] .workshop-poster {opacity:0}
+#workshop-room[data-object-under-pointer] {cursor:pointer}
+.workshop-readout {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--work-rule);font:400 clamp(12px,.93vw,16px)/1.4 var(--sans)}
+.workshop-readout p {display:flex;align-items:baseline;min-width:0;gap:.7em;margin:0;color:var(--work-muted)}
+#works #press-status {overflow-wrap:anywhere;white-space:normal}
+#works #press-percent {color:var(--work-gold);font-variant-numeric:tabular-nums}
+#works #press-open {flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--work-gold);text-decoration:none}
+#works #press-open[hidden],.workshop-archive[hidden] {display:none}
+.workshop-tools {display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,1.15vw,21px);flex:none}
+#workshop-make {padding:4px 0;min-height:44px;border:0;background:none;color:#d1c5b3;font:inherit;text-underline-offset:.25em}
+#works #workshop-make[hidden] {display:none}
+#works :is(#press-open,#workshop-make):is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:.25em}
+#works .board-route {grid-template-columns:clamp(72px,6.8vw,116px) minmax(0,1fr)}
+#works[data-state=printing] .workshop-readout::before {content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--work-gold);transform:scaleX(var(--print-progress,0));transform-origin:left}
+@media(max-width:700px) {
+  .workshop-head {margin-bottom:18px}
+  .workshop-layout {display:block}
+  .workshop-editions {display:block}
+  #works .press-edition {min-height:63px;flex-direction:row;align-items:baseline;justify-content:space-between;gap:14px;padding:15px 0}
+  #works .press-project {font-size:clamp(17px,4.3vw,25px)}
+  #works .press-edition [lang=en] {flex-shrink:0;font-size:clamp(10px,2.75vw,13px)}
+  .workshop-preview {margin-block:8px 16px}
+  .workshop-item:has(.workshop-preview) > .press-edition {border-bottom:0}
+  .workshop-dock:empty {display:none}
+  #workshop-room {aspect-ratio:1.52}
+  .workshop-frame {--scene-width:max(168cqw,200cqh)}
+  .workshop-archive:not([hidden]) {justify-content:flex-start;margin-top:15px}
+  #press-archive {width:60%}
+  .workshop-readout {min-height:43px;gap:8px}
+  .workshop-tools {gap:9px}
+  #works .board-route {grid-template-columns:68px minmax(0,1fr)}
+}
+@media (max-width:700px) and (scripting:none) {
+  .workshop-layout {display:flex;flex-direction:column}
+  .workshop-index,.workshop-editions,.workshop-dock {display:contents}
+  .workshop-item {order:3}
+  .workshop-item:first-child {order:1}
+  .workshop-preview {order:2}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #works[data-entering] .workshop-frame {transition:scale .52s cubic-bezier(.3,0,.6,1);scale:1.12}
+}

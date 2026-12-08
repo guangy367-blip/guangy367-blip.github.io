@@ -22,6 +22,52 @@
       {page:4,crop:[24.6,46,45],label:"轻抽即取",copy:"从杜甫身旁的屋脊抽出纸巾，薄纸被手指带起，像一阵秋风。",alt:"一只手从茅屋顶上提起一张纸巾，杜甫伏在开口旁"}
     ]}
   };
+  const objectOpenings = {
+    monkey: `<div class="case-opening case-opening-monkey">
+  <section class="case-object-intro">
+    <div class="case-object-heading"><p class="case-object-type">磁吸摆件</p><h2>猴山</h2><p class="case-object-lead">一块太湖石，五只朱猴。山石间的孔洞给每只猴子留了一个落脚处。</p></div>
+    <figure class="case-object-view"><img src="media/index-object-monkey.webp" width="945" height="960" alt="灰色太湖石的完整造型，五只朱红色猴子从不同方向攀上山石" decoding="async" loading="lazy" draggable="false"></figure>
+  </section>
+  <section class="case-object-detail">
+    <figure><img src="media/case-proof-monkey-2.webp" width="625" height="375" alt="弯曲的朱猴手臂绕过灰色石眼，身侧另一只猴子伸向石壁" decoding="async" loading="lazy" draggable="false"></figure>
+    <div><h3>朱猴怎样挂上石眼？</h3><p>有的从洞口探出头，有的举着手臂攀在石腰。猴背和山石凹面各藏着一枚圆形磁扣，对准便能停稳。取下换个石眼，猴群的姿态也跟着变。</p><a href="case-play.html?p=monkey&amp;from=3&amp;reader=work">试着摆一座猴山</a></div>
+  </section>
+  <h3 class="case-board-heading">原作展板</h3>
+</div>`,
+    cabinet: `<div class="case-opening case-opening-cabinet">
+  <section class="case-object-intro">
+    <div class="case-object-heading"><p class="case-object-type">抽屉角色摆件</p><h2>开柜抓现行</h2><p class="case-object-lead">关上是木柜，拉开是一场小戏。四个小贼挤在同一个抽屉里，各忙各的。</p></div>
+    <figure class="case-object-view"><img src="media/case-proof-cabinet-2.webp" width="864" height="518" alt="拉开的木抽屉中，蓝袍、红袍、黄袍与睡去的四个角色完整并排" decoding="async" loading="lazy" draggable="false"></figure>
+  </section>
+  <section class="case-object-detail">
+    <figure><img src="media/case-proof-cabinet-1.webp" width="418" height="251" alt="木抽屉前板上的花形铜座和可以拉动的金色圆环" decoding="async" loading="lazy" draggable="false"></figure>
+    <div><h3>从一枚拉环开场</h3><p>手指扣住木板上的铜环，向外一拉，四个角色一起露面。放哨、行窃、装无辜和打瞌睡的姿势，把被人撞见的一瞬间留在了柜子里。</p><a href="case-play.html?p=cabinet&amp;from=2&amp;reader=work">亲手拉开抽屉</a></div>
+  </section>
+  <h3 class="case-board-heading">原作展板</h3>
+</div>`,
+    beasts: `<div class="case-opening case-opening-beasts">
+  <section class="case-object-intro">
+    <div class="case-object-heading"><p class="case-object-type">瑞兽桌面摆件</p><h2>怪兽很灵</h2><p class="case-object-lead">张着圆口的是貔貅，顶着独角的是麒麟。它们与小龙、石狮和玄武一起，组成五只可以托在掌心的瑞兽。</p></div>
+    <figure class="case-object-view"><img src="media/index-object-beasts.webp" width="960" height="561" alt="朱红色貔貅张开嘴坐在白色麒麟身旁，麒麟头顶立着一只青色的角，两件摆件的全身都清晰可见" decoding="async" loading="lazy" draggable="false"></figure>
+  </section>
+  <section class="case-object-detail">
+    <figure><img src="media/case-proof-beasts-2.webp" width="1094" height="781" alt="手掌托起小龙，底部圆形磁座与另一只手中的自在祝愿牌相对" decoding="async" loading="lazy" draggable="false"></figure>
+    <div><h3>把祝愿扣进掌心</h3><p>托起小龙，翻过来就能看见底面的磁座。把写着「自在」的圆牌轻轻吸上，再把瑞兽放回桌上，一句祝愿便藏在它脚下。</p><a href="case-play.html?p=beasts&amp;from=3&amp;reader=work">给瑞兽配一枚祝愿牌</a></div>
+  </section>
+  <h3 class="case-board-heading">原作展板</h3>
+</div>`,
+    dufu: `<div class="case-opening case-opening-dufu">
+  <section class="case-object-intro">
+    <div class="case-object-heading"><p class="case-object-type">茅屋纸巾盒</p><h2>杜甫的屋顶又飞了</h2><p class="case-object-lead">三层茅檐是一只纸巾盒的上盖。杜甫伏在屋顶，身旁露出一片白纸，等着下一阵风。</p></div>
+    <figure class="case-object-view"><img src="media/index-object-dufu.webp" width="960" height="718" alt="完整的茅屋纸巾盒，杜甫趴在三层茅檐的屋顶，身旁探出一张白纸" decoding="async" loading="lazy" draggable="false"></figure>
+  </section>
+  <section class="case-object-detail">
+    <figure><img src="media/case-proof-dufu-2.webp" width="648" height="559" alt="手指从趴在屋顶的杜甫身旁抽出白色纸巾" decoding="async" loading="lazy" draggable="false"></figure>
+    <div><h3>从屋脊抽起一阵风</h3><p>纸巾从杜甫身旁的屋脊开口穿出来。抽走一张，下一张又在屋顶立起；等到纸巾用完，提起整个茅顶就能补纸。</p><a href="case-play.html?p=dufu&amp;from=2&amp;reader=work">亲手抽一张纸</a></div>
+  </section>
+  <h3 class="case-board-heading">原作展板</h3>
+</div>`
+  };
   const order = ["monkey", "cabinet", "beasts", "dufu"].filter(key => catalog[key]?.sections?.length);
   if (!order.length) { document.documentElement.classList.remove("reader-active"); $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
 
@@ -61,7 +107,8 @@
     const entry = entries[index];
     const url = route(entry.key, entry.number);
     if (url.href !== location.href) {
-      try { history[method](null, "", url); } catch (_) { /* file previews may restrict URL state. */ }
+      const depth = (history.state?.caseDepth || 0) + (method === "pushState" ? 1 : 0);
+      try { history[method]({...history.state, caseDepth:depth}, "", url); } catch (_) { /* file previews may restrict URL state. */ }
     }
   }
   function navigation(link, index) {
@@ -70,6 +117,25 @@
       e.preventDefault();jump(index, true);
     });
   }
+  const indexURL = new URL("index.html",document.baseURI);
+  function isIndex(href) {
+    if (!href) return false;
+    const url = new URL(href);
+    return url.origin === indexURL.origin && (url.pathname === indexURL.pathname || url.pathname + "index.html" === indexURL.pathname);
+  }
+  document.addEventListener("click", event => {
+    const link = event.target.closest?.("[data-work-index]");
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const nav = window.navigation;
+    const prior = nav?.entries().slice(0,nav.currentEntry.index).reverse().find(item => isIndex(item.url));
+    if (prior) {
+      event.preventDefault();
+      nav.traverseTo(prior.key).finished.catch(() => location.assign(link.href));
+    } else if (isIndex(document.referrer)) {
+      event.preventDefault();
+      history.go(-1-(history.state?.caseDepth || 0));
+    }
+  });
   function workshopLink(key,chapter) {
     return "case-play.html?p="+key+"&from="+chapter+(fixedWork?"&reader=work":"");
   }
@@ -90,7 +156,7 @@
     caption.setAttribute("aria-live","polite");
     caption.setAttribute("aria-atomic","true");
     const source=node("a","proof-source");
-    const action=node("a","chapter-workshop",sample.action+" ↗");
+    const action=node("a","chapter-workshop",sample.action);
     action.href=workshopLink(key,sample.chapter);
     const buttons=[], images=[];
     let selected=-1, requested=0;
@@ -113,7 +179,7 @@
         img.setAttribute("aria-hidden",String(index!==i));
       });
       caption.textContent=view.copy;
-      source.textContent="原展板 · "+work.sections[view.page-1].title+" ↗";
+      source.textContent="原展板 · "+work.sections[view.page-1].title;
       source.href=route(key,view.page).href;
     }
     sample.views.forEach((view,i)=>{
@@ -176,20 +242,16 @@
     img.src = info.src;
   }
 
-  function readingNote(work, section, number, pending) {
-    const opening = number === 1;
-    const reading = opening ? {heading:work.title, text:work.intro} : section.reading;
+  function readingNote(section, pending) {
+    const reading = section.reading;
     if (!reading) return null;
     const note = node("div","plate-reading");
     const title = node("h2","",reading.heading);
-    if (opening) title.append(node("small","plate-author","设计 / 何星霆"));
     const text = node("p","",reading.text);
     note.append(title,text);
     if (reading.pair) {
       const related=node("a","plate-comparison","与《"+reading.pair.name+"》对读");
       related.href=reading.pair.href;
-      const arrow=node("span","","↗");arrow.setAttribute("aria-hidden","true");
-      related.append(arrow);
       note.append(related);
     }
     if (reading.detail) {
@@ -225,7 +287,11 @@
       const print = section.images[0];
       if (print.h >= print.w * .88) entry.classList.add("upright");
       entry.style.setProperty("--plate-ratio", String(print.w / print.h));
-      const note = readingNote(work,section,number,pending);
+      if (number === 1) {
+        entry.insertAdjacentHTML("afterbegin", objectOpenings[key]);
+        if (!fixedWork) entry.querySelector(".case-object-detail a").href = workshopLink(key,workshopPages[key].chapter);
+      }
+      const note = number === 1 ? null : readingNote(section,pending);
       const longPrint = print.h > 1.8 * print.w;
       if (longPrint && note) entry.append(note);
       for (const info of section.images) {

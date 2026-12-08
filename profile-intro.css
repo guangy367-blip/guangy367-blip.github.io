@@ -1,0 +1,71 @@
+#top #press-profile {
+  position:relative; isolation:isolate; z-index:2; height:auto; min-height:100svh;
+  background:#0b0b0b; color:#efeee9;
+}
+#press-profile::before {display:none}
+#top #press-profile .intro-person {
+  position:relative; inset:auto; display:grid; grid-template-areas:"identity portrait records";
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.85fr);
+  align-items:center; gap:clamp(18px,2.5vw,52px);
+  box-sizing:border-box; width:min(100%,1680px); height:auto; min-height:100svh;
+  margin-inline:auto; padding:clamp(68px,10svh,126px) clamp(28px,5.5vw,96px);
+  visibility:visible; opacity:1; transform:none; overflow:visible; pointer-events:auto;
+  background:#0b0b0b; text-align:left;
+}
+#press-profile :is(.cv-identity,.cv-nameplate,.cv-kicker,.cv-social,.cv-records,.portrait-composition) {
+  position:static; inset:auto; margin:0; max-width:100%; transform:none;
+}
+#press-profile .cv-identity {grid-area:identity; display:flex; flex-direction:column; align-items:flex-start; gap:clamp(23px,3.8svh,46px)}
+#press-profile .cv-kicker {order:0; color:#a29f98; font-size:12px; letter-spacing:.12em}
+#press-profile .cv-nameplate {order:1; width:100%}
+#press-profile .cv-nameplate h2 {font:400 clamp(54px,5.9vw,106px)/1.16 var(--sans); letter-spacing:.015em; white-space:nowrap}
+#press-profile .cv-nameplate [lang=en] {font:italic 400 clamp(27px,2.8vw,49px)/1.1 Georgia,serif; text-transform:none; letter-spacing:-.045em; color:#d1ccc4; margin:.12em 0 .8em}
+#press-profile .cv-nameplate i {display:none}
+#press-profile .author-discipline {display:block; font:400 clamp(14px,1.19vw,20px)/1.65 var(--sans); letter-spacing:.015em; color:#e4e0d9}
+#press-profile .cv-nameplate .author-theme {margin:.35em 0 0; color:#a19c93; font:400 14px/1.6 var(--sans); letter-spacing:.1em}
+#press-profile .author-works {min-height:42px; margin-top:15px; padding:5px 0 2px; display:inline-flex; align-items:center; border:0; border-bottom:1px solid #a9a399; font:400 16px/1.2 var(--sans); color:#f2ece2; text-decoration:none}
+#press-profile .author-works:hover {border-color:white; color:white}
+#press-profile .cv-social {order:2; padding:0; border:0}
+#press-profile .cv-social h3, #press-profile .cv-field h3 {font:500 13px/1.6 var(--sans); letter-spacing:.075em; color:#aaa69e; margin:0 0 5px}
+#press-profile .cv-redbook {display:inline-flex; gap:10px; align-items:baseline; min-width:0; padding:3px 0; border:0; background:none}
+#press-profile .cv-platform {font-size:15px; color:#ebe6dc}
+#press-profile .cv-audience {display:inline; color:#b8b3aa; font-size:12px}
+#press-profile .cv-audience b {font:400 23px/1 Georgia,serif; color:#dfd9ce}
+#press-profile .cv-platforms {font-size:12px; gap:18px; margin:0}
+#press-profile .portrait-composition {grid-area:portrait; position:relative; align-self:center; justify-self:center; width:100%; height:clamp(300px,62svh,730px); max-height:none}
+#press-profile .portrait-surface {height:100%; width:100%}
+#press-profile .intro-portrait {width:100%; height:100%; object-fit:contain; object-position:center bottom}
+#press-profile .portrait-tool {left:auto; right:4%; top:100%; bottom:auto}
+#press-profile .portrait-tool[data-active=true]::before, #press-profile .portrait-tool[data-active=true]::after {display:none}
+#press-profile .cv-records {grid-area:records; align-self:center; display:grid; grid-template-columns:1fr; gap:25px; width:100%; padding:0; border:0}
+#press-profile .cv-column {display:grid; grid-template-columns:1fr; align-content:start; gap:25px}
+#press-profile .cv-field p {font:400 clamp(14px,1.1vw,18px)/1.58 var(--sans); color:#e7e4dc}
+#press-profile .cv-field small {font:400 12px/1.55 var(--sans); color:#aaa59c; margin-top:3px}
+#press-profile .cv-more {margin:0; font-size:12px}
+@media(max-width:860px) {
+  #top #press-profile .intro-person {grid-template-areas:"identity portrait" "records records"; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px 16px; padding:66px clamp(20px,6vw,52px) 50px}
+  #press-profile .cv-identity {gap:20px}
+  #press-profile .portrait-composition {height:clamp(235px,44vw,375px)}
+  #press-profile .cv-records {grid-template-columns:1fr 1fr; gap:26px; padding-top:23px; border-top:1px solid #373530}
+  #press-profile .cv-column {gap:19px}
+}
+@media(max-width:560px) {
+  #top #press-profile .intro-person {grid-template-areas:"kicker kicker" "name portrait" "social social" "records records"; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:18px 7px; align-content:center; padding:44px 6vw 40px}
+  #press-profile .cv-identity {display:contents}
+  #press-profile .cv-kicker {grid-area:kicker}
+  #press-profile .cv-nameplate {grid-area:name}
+  #press-profile .cv-nameplate h2 {font-size:clamp(42px,11vw,59px)}
+  #press-profile .cv-nameplate [lang=en] {font-size:clamp(25px,6.5vw,37px)}
+  #press-profile .author-discipline {font-size:clamp(12px,3.25vw,15px); white-space:normal}
+  #press-profile .cv-nameplate .author-theme {font-size:12px}
+  #press-profile .author-works {font-size:14px; margin-top:8px}
+  #press-profile .portrait-composition {height:clamp(177px,52vw,260px); width:100%}
+  #press-profile .portrait-tool {font-size:10px; top:97%; right:0}
+  #press-profile .cv-social {grid-area:social; display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 14px; margin-top:12px}
+  #press-profile .cv-social h3 {margin:0}
+  #press-profile .cv-platforms {gap:12px}
+  #press-profile .cv-records {gap:16px; align-self:start; padding-top:16px}
+  #press-profile .cv-column {gap:15px}
+  #press-profile .cv-field h3 {font-size:12px; margin-bottom:3px}
+  #press-profile .cv-field p {font-size:14px}
+}

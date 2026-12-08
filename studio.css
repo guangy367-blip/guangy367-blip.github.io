@@ -29,7 +29,6 @@
 .camera-switch button[aria-pressed=true]{background:#e9e6de;color:#171714}
 .camera-switch button:hover:not([aria-pressed=true]){color:#fff;background:#22221f}
 .camera-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.film-lanyard{position:absolute;inset:0;z-index:5;pointer-events:none}
 .intro-act{position:absolute;inset:0;background:transparent;isolation:isolate}
 .intro-act:not([data-shot=whole]){visibility:hidden}
 .intro-act[inert]{pointer-events:none}

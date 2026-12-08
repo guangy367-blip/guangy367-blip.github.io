@@ -1,0 +1,45 @@
+#cover-film {
+  position:absolute;inset:0;z-index:4;overflow:hidden;isolation:isolate;
+  pointer-events:none;background:linear-gradient(160deg,var(--film-sky,#302a23),var(--film-floor,#2c231b));
+}
+#cover-film[hidden] {display:none}
+#cover-film .cover-film-picture {
+  display:block;width:100%;height:100%;object-fit:cover;
+  object-position:var(--film-object,60% 50%);pointer-events:none;user-select:none;
+}
+#top[data-cover-view]:not([data-cover-view="front"]) #press-room .pavilion-lettering {opacity:0}
+.cover-film-state {
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  white-space:nowrap;clip-path:inset(50%);pointer-events:none;
+}
+@media (orientation:portrait) {
+  #cover-film {
+    background:
+      radial-gradient(120% 60% at 90% 50%,#68584935,transparent),
+      linear-gradient(var(--film-sky) 5%,var(--film-floor) 94%);
+  }
+  #cover-film .cover-film-picture {
+    position:absolute;top:50%;transform:translateY(-50%);
+    z-index:1;--film-height:clamp(49%,111vw,70%);height:var(--film-height);
+    mask-image:linear-gradient(180deg,transparent,#000 13%,#000 86%,transparent);
+  }
+  #cover-film::before,#cover-film::after {
+    content:"";position:absolute;left:-12px;right:-12px;height:53%;
+    background-image:var(--film-plate);background-repeat:no-repeat;background-size:auto 470%;
+    filter:blur(13px) saturate(.78) brightness(.6);opacity:.78;pointer-events:none;
+  }
+  #cover-film::before {
+    top:-12px;background-position:var(--film-edge,14%) top;
+    mask-image:linear-gradient(#000 68%,transparent);
+  }
+  #cover-film::after {
+    bottom:-12px;background-position:var(--film-edge,14%) bottom;
+    mask-image:linear-gradient(0deg,#000 68%,transparent);
+  }
+  #top[data-cover-view="nozzle"] #cover-film {--film-edge:88%}
+  #top[data-cover-view="rear"] #cover-film .cover-film-picture {--film-height:clamp(48%,106vw,68%);object-position:74% 48%}
+  #top[data-cover-view="above"] #cover-film .cover-film-picture {object-position:71% 48%}
+  #top[data-cover-view="nozzle"] #cover-film .cover-film-picture {--film-height:clamp(62%,139vw,83%);object-position:72% 48%}
+  #top[data-cover-view="outside"] #cover-film .cover-film-picture {--film-height:100%;mask-image:none}
+  #top[data-cover-view="outside"] #cover-film::before,#top[data-cover-view="outside"] #cover-film::after {display:none}
+}
