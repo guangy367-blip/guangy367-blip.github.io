@@ -222,3 +222,41 @@ body[data-work]{grid-template-rows:auto minmax(0,1fr)}
 .pet-form[data-shape=qilin] .pet-touch {clip-path:polygon(48% 0%,55% 3%,58% 18%,70% 22%,89% 46%,92% 58%,91% 72%,95% 75%,95% 82%,100% 86%,100% 93%,95% 99%,66% 100%,64% 97%,36% 97%,34% 100%,17% 100%,5% 99%,0% 93%,5% 75%,9% 72%,8% 56%,14% 39%,30% 22%,42% 18%)}
 .pet-form[data-shape=lion] .pet-touch {clip-path:polygon(47% 1%,59% 1%,62% 6%,72% 4%,78% 7%,81% 15%,88% 17%,94% 24%,92% 32%,98% 36%,98% 46%,94% 50%,95% 60%,91% 64%,94% 69%,94% 92%,91% 96%,20% 97%,9% 92%,11% 83%,8% 74%,12% 61%,9% 58%,11% 49%,6% 46%,6% 35%,11% 32%,11% 22%,30% 6%,44% 6%)}
 .pet-form[data-shape=xuanwu] .pet-touch {clip-path:polygon(41% 4%,55% 4%,69% 14%,72% 36%,80% 40%,92% 60%,95% 78%,91% 81%,92% 92%,86% 96%,9% 96%,3% 92%,5% 81%,0% 75%,5% 57%,14% 42%,23% 35%,23% 19%,28% 11%)}
+
+/* Short portrait screens can scroll the exhibit below the fixed return links. */
+@media (orientation:portrait) and (max-height:650px) {
+  body[data-work=dufu] .exhibit {display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior-y:contain}
+  .stage.dufu {flex:1 0 auto;container-type:inline-size;height:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px var(--gutter)}
+  .stage.dufu .cottage {flex:none;width:min(82cqw,41dvh);transform:none}
+  .stage.dufu .verse-print {position:static;width:100%;flex:none;margin:10px 0 2px}
+  .stage.dufu .verse-print p {overflow-wrap:anywhere;text-wrap:pretty}
+  .stage.dufu .verse-print p:last-child {padding-left:.5em}
+  body[data-work=dufu] .controls {width:100%;flex:none;max-height:none}
+  body[data-work=dufu] .control-scroll {overflow:visible}
+  body[data-work=dufu]:has(.verse-print:not([hidden])) .controls:not(.folded) .panel-head {order:2}
+  body[data-work=dufu]:has(.verse-print:not([hidden])) .control-scroll > p:first-child {display:none}
+  body[data-work=dufu] .controls:not(.folded) .control-scroll {padding-block:8px}
+  body[data-work=dufu] .control-scroll .action {padding-inline:12px}
+  body[data-work=dufu] .verse-index {margin-inline-start:3px}
+  body[data-work=dufu] .verse-index button {padding-inline:4px}
+}
+
+@media (forced-colors:active) {
+  #interactive :is(.mp-pose,.pet-options button,.verse-index button)[aria-pressed=true] {
+    text-decoration:underline;
+    text-underline-offset:.2em;
+    border-block-end:3px double ButtonText;
+  }
+  #interactive .token-options button[aria-pressed=true] {border:4px double ButtonText}
+  #interactive .action {border:1px solid ButtonText}
+  #interactive .mp-port::before {forced-color-adjust:none;background:ButtonFace;border:2px solid ButtonText}
+  #interactive .mp-port::after {forced-color-adjust:none;background:ButtonText}
+  #interactive .surface-mark {forced-color-adjust:none;background:Canvas;border:2px solid CanvasText}
+  #interactive .surface-mark::after {background:CanvasText}
+  .cottage:has(#grip:focus-visible) #sheet {filter:drop-shadow(0 0 1px CanvasText)}
+  .cottage #grip:focus-visible::after {
+    content:"↑";position:absolute;left:44%;top:35%;display:grid;place-items:center;
+    width:1.5em;height:1.5em;font:bold 16px/1 sans-serif;border-radius:50%;
+    forced-color-adjust:none;color:HighlightText;background:Highlight;border:1px solid Canvas;
+  }
+}

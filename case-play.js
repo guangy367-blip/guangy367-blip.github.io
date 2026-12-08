@@ -60,12 +60,14 @@
   }else{addEventListener("resize",fitHeader,{passive:true});}
   fitHeader();
 
-  // A native click covers keyboard and touch taps. Pointer drags suppress only their own following click.
+  // Touch may omit a compatibility click immediately after a swipe. Handle touch taps
+  // on release, and let native clicks handle the mouse, keyboard and assistive input.
   function pull(handle, start, update, stop, activate) {
-    let grip = null, swallow = 0;
+    let grip = null, skipPointerClick = false;
     handle.addEventListener("pointerdown", e => {
-      if(e.button !== 0 || grip) return;
-      grip = {id:e.pointerId,y:e.clientY,initial:start(),active:false};
+      if(e.button !== 0 || !e.isPrimary || grip) return;
+      skipPointerClick = false;
+      grip = {id:e.pointerId,x:e.clientX,y:e.clientY,initial:start(),active:false};
       handle.setPointerCapture(e.pointerId);
     });
     handle.addEventListener("pointermove", e => {
@@ -78,11 +80,19 @@
       if(!grip || grip.id!==e.pointerId) return;
       const was=grip; grip=null;
       if(handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
-      if(was.active) {swallow=performance.now()+480;stop(was.initial,e.clientY-was.y,cancelled);}
+      const direct = e.pointerType==="touch" || e.pointerType==="pen";
+      skipPointerClick = !cancelled && (was.active || direct);
+      if(was.active) stop(was.initial,e.clientY-was.y,cancelled);
+      else if(!cancelled && direct && Math.hypot(e.clientX-was.x,e.clientY-was.y)<12) activate();
     }
     handle.addEventListener("pointerup", e=>finish(e,false));
     handle.addEventListener("pointercancel", e=>finish(e,true));
-    handle.addEventListener("click", e=>{if(!e.detail || performance.now()>swallow) activate();});
+    handle.addEventListener("lostpointercapture", e=>finish(e,true));
+    handle.addEventListener("click", e=>{
+      const alreadyHandled = skipPointerClick && e.detail !== 0;
+      skipPointerClick = false;
+      if(!alreadyHandled) activate();
+    });
   }
 
   function cabinet() {
@@ -270,7 +280,7 @@
       '<h2>茅屋为秋风所破歌</h2><p>向上抽一张纸，读一句屋顶上的诗。</p><button id="pluck" class="action">抽一张纸 ↑</button><div id="verse-index" class="verse-index" role="group" aria-label="重读已抽到的诗句" hidden></div>');
     const sheet=byId("sheet"),next=byId("next-sheet"),unit=root.querySelector(".cottage"),poem=byId("poem");
     const archive=byId("verse-index");
-    let p=0,n=0,busy=false,printing=null;
+    let p=0,n=0,flight=null,printing=null;
     function readVerse(index) {
       const verse=verses[index];
       byId("verse-first").textContent=verse[0]+"，";
@@ -291,11 +301,17 @@
       if(!reduced()) printing=poem.animate([{opacity:.25,transform:"translateY(5px)"},{opacity:1,transform:"none"}],{duration:430,easing:"ease-out"});
     }
     function draw(value) {p=bounded(value);unit.style.setProperty("--pull",p);}
+    function settleFlight(animations) {
+      if(!animations || flight!==animations) return;
+      flight=null;
+      animations.forEach(animation=>animation.cancel());
+      draw(0);
+    }
     function release() {
-      if(busy)return;busy=true;
+      settleFlight(flight);
       readVerse(n++%verses.length);
       byId("pluck").textContent="再抽一张 ↑";
-      if(reduced()){draw(0);busy=false;return;}
+      if(reduced()){draw(0);return;}
       const reach=p || .55;
       const motion=[{transform:getComputedStyle(sheet).transform,opacity:1}];
       if(p<.25)motion.push({transform:"rotate(-4deg) scale(.97,1.16)",opacity:1,offset:.16});
@@ -305,11 +321,13 @@
       const outgoing=sheet.animate(motion,timing);
       const incoming=next.animate([{transform:"scale(.38,.06)",opacity:0,offset:.12},
         {transform:"scale(.64,.46) rotate(-4deg)",opacity:1,offset:.48},{transform:"none",opacity:1}],timing);
-      function reset(){draw(0);outgoing.cancel();incoming.cancel();busy=false;}
-      Promise.all([outgoing.finished,incoming.finished]).then(reset,reset);
+      const animations=[outgoing,incoming];
+      flight=animations;
+      Promise.allSettled(animations.map(animation=>animation.finished)).then(()=>settleFlight(animations));
     }
-    pull(byId("grip"),()=>p,(start,dy)=>{if(!busy)draw(start-dy/Math.max(55,unit.clientHeight*.28));},
-      (_,dy,cancel)=>{if(!busy && !cancel && dy<-12)release();else if(!busy)draw(0)},release);
+    pull(byId("grip"),()=>{settleFlight(flight);return p;},
+      (start,dy)=>draw(start-dy/Math.max(55,unit.clientHeight*.28)),
+      (_,dy,cancel)=>{if(!cancel && dy<-12)release();else draw(0)},release);
     byId("pluck").onclick=release;
   }
 

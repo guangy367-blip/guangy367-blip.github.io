@@ -10,6 +10,12 @@
     beasts:{kind:"桌面陪伴",play:"换块心愿牌",description:"五只瑞兽，各自抱着一枚心愿。",pair:"wish",companion:"问问龟"},
     dufu:{kind:"茅屋纸巾盒",play:"抽一张诗",description:"纸巾掠过屋脊，诗里的风有了形状。",pair:"paper",companion:"猴子感冒了"}
   };
+  const mechanisms = {
+    monkey:{part:"磁扣",caption:"背部磁扣",chapter:5,alt:"山石凹面和猴背上的两枚圆磁扣"},
+    cabinet:{part:"拉环",caption:"柜面铜环",chapter:7,alt:"木质抽屉正面的铜环与底座"},
+    beasts:{part:"独角",caption:"麒麟独角",chapter:9,alt:"手指在小麒麟头顶轻触青绿色独角"},
+    dufu:{part:"出纸口",caption:"屋脊出纸口",chapter:4,alt:"手指沿茅屋的屋脊抽出纸巾"}
+  };
   const entries = [...cards.querySelectorAll(".card")].map(card=>{
     const url = new URL(card.href);
     const key = url.searchParams.get("p") || url.pathname.split("/").pop().replace(/\.html$/, "");
@@ -22,7 +28,7 @@
   const desktop = matchMedia("(hover:hover) and (pointer:fine)");
   const table = document.createElement("div");
   table.id="proof-table";table.className="object-index proof-table";
-  table.innerHTML = `<div class="object-display proof-pile"><a class="object-door"><span class="object-space"></span></a><div class="object-legend"><span class="object-material"></span><span class="object-english" lang="en"></span></div></div>
+  table.innerHTML = `<div class="object-display proof-pile"><div class="object-stage"><a class="object-door"><span class="object-space"></span></a><button class="object-examine" type="button" aria-expanded="false" aria-controls="object-specimen"><i aria-hidden="true"></i><span></span></button><button type="button" class="object-retry" hidden>重新载图</button><a class="object-specimen" id="object-specimen" hidden><span class="specimen-frame"></span><span class="specimen-caption"><span></span><i aria-hidden="true">↗</i></span></a></div><div class="object-legend"><span class="object-material"></span><span class="object-english" lang="en"></span></div></div>
   <div class="object-register proof-copy"><div class="object-choices" role="group" aria-label="选择作品"></div><div class="object-actions"><a class="object-read">看设计过程</a><a class="object-play"></a><a class="object-pair">两件对读</a></div></div>
   <span class="object-sr" aria-live="polite" aria-atomic="true"></span>`;
   cards.before(table);
@@ -31,6 +37,11 @@
   const read = table.querySelector(".object-read");
   const play = table.querySelector(".object-play");
   const pair = table.querySelector(".object-pair");
+  const stage = table.querySelector(".object-stage");
+  const examine = table.querySelector(".object-examine");
+  const retry = table.querySelector(".object-retry");
+  const specimen = table.querySelector(".object-specimen");
+  const specimenFrame = specimen.querySelector(".specimen-frame");
   const notice = table.querySelector(".object-sr");
   const material = table.querySelector(".object-material");
   const english = table.querySelector(".object-english");
@@ -62,12 +73,40 @@
   function remember(){
     try{history.replaceState({...history.state,worksIndex:{key:entries[selection].key,mode,returnKey}}, "",location.href)}catch{}
   }
+  function showMechanism(index, open) {
+    const entry = entries[index];
+    const detail = mechanisms[entry.key];
+    examine.setAttribute("aria-expanded",String(open));
+    examine.querySelector("span").textContent = open ? "收起细节" : "看"+detail.part;
+    stage.toggleAttribute("data-inspecting",open);
+    specimen.hidden = !open;
+    if (!open || specimen.dataset.work === entry.key) return;
+    specimen.dataset.work = entry.key;
+    specimen.querySelector(".specimen-caption span").textContent = detail.caption;
+    specimen.href = new URL("#chapter-"+detail.chapter,entry.url).href;
+    specimen.setAttribute("aria-label","阅读《"+entry.title+"》的"+detail.part+"原展板");
+    const print = new Image();print.alt=detail.alt;print.draggable=false;
+    print.addEventListener("error",()=>{
+      if(specimenFrame.firstElementChild !== print)return;
+      delete specimen.dataset.work;
+      specimenFrame.textContent="阅读原展板";
+    },{once:true});
+    print.decoding="async";print.src="media/specimen-"+entry.key+".webp";
+    specimenFrame.replaceChildren(print);
+  }
+  examine.addEventListener("click",()=>showMechanism(selection,specimen.hidden));
+  stage.addEventListener("keydown",event=>{
+    if(event.key==="Escape" && !specimen.hidden){
+      event.preventDefault();showMechanism(selection,false);examine.focus({preventScroll:true});
+    }
+  });
   function label(index,announce){
     const entry=entries[index];
     choices.forEach((button,i)=>{
       button.setAttribute("aria-pressed",String(i===index));
       entries[i].card.toggleAttribute("data-current",i===index);
     });
+    showMechanism(index,!specimen.hidden);
     door.href=entry.url;door.setAttribute("aria-label","查看"+entry.title+"设计过程");
     read.href=entry.url;read.setAttribute("aria-label","查看"+entry.title+"设计过程");
     play.href="case-play.html?p="+entry.key;play.textContent=entry.action.play;
@@ -90,8 +129,10 @@
     }).then(()=>image);
     images.set(entry.key,ready);return ready;
   }
-  async function choose(index,announce){
+  retry.addEventListener("click",()=>choose(selection,true,true));
+  async function choose(index,announce,retrying=false){
     const id=++token;const previousSelection=selection;
+    if(!retrying)retry.hidden=true;
     requested=selection=index;const entry=entries[index];
     label(index,announce);remember();
     if(!near || mode!=="proof")return;
@@ -102,12 +143,16 @@
       if(id!==token||mode!=="proof")return;
       const previous=space.firstElementChild;
       image.dataset.key=entry.key;space.replaceChildren(image);
+      if(retrying && document.activeElement===retry)door.focus({preventScroll:true});
+      retry.hidden=true;
       if(previous&&!reduce.matches&&image.animate){
         image.animate([{opacity:.42,transform:"translateX("+((index>previousSelection)?12:-12)+"px)"},{opacity:1,transform:"none"}],{duration:350,easing:"cubic-bezier(.19,.7,.24,1)"});
       }
     }catch{
       if(id!==token||mode!=="proof")return;
-      images.delete(entry.key);space.replaceChildren();notice.textContent="图像暂时无法显示，仍可打开设计过程。";
+      images.delete(entry.key);space.replaceChildren();retry.hidden=false;
+      retry.setAttribute("aria-label","重新载入《"+entry.title+"》器物图");
+      notice.textContent="暂时未能载入器物图，可重新载图或打开设计过程。";
     }
     if(id!==token)return;
     table.removeAttribute("aria-busy");
@@ -159,7 +204,7 @@
     try{sessionStorage.setItem(departureKey,JSON.stringify({key:entries[index].key,mode}));}catch{}
   }
   entries.forEach((entry,i)=>entry.card.addEventListener("click",event=>depart(event,i)));
-  [door,read,play,pair].forEach(link=>link.addEventListener("click",event=>depart(event,selection)));
+  [door,read,play,pair,specimen].forEach(link=>link.addEventListener("click",event=>depart(event,selection)));
   const fromHistory=history.state?.worksIndex;
   const returning=entries.findIndex(item=>item.key===returnKey);
   const ownHistory=fromHistory && (returning<0 || fromHistory.returnKey===returnKey);
@@ -178,6 +223,8 @@
   label(selection,false);
   setMode(modes.some(b=>b.dataset.view===initialMode)?initialMode:"proof");
   if(returning>=0 && !ownHistory && location.hash==="#works"){
+    // Enter the selected work before the browser paints an intermediate cover.
+    section.scrollIntoView({block:"start",behavior:"instant"});
     const restoreFocus=()=>requestAnimationFrame(()=>{
       if(document.activeElement!==document.body && document.activeElement!==section)return;
       const current=mode==="proof"?choices[selection]:entries[selection].card;

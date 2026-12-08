@@ -17,7 +17,7 @@
   ];
   const start=[0,1,-1,-1,-1];
   const past=[];
-  let placed=start.slice(), selected=2, nearest=-1, moving=null, suppressClick=0;
+  let placed=start.slice(), selected=2, nearest=-1, moving=null, draggedControl=null;
   const poseImage=p=>"media/play-"+p.id+".webp";
   root.setAttribute("aria-labelledby","play-title");
   root.innerHTML=`<header class="mp-head"><div><div class="eyebrow"><i></i> INTERACTIVE OBJECT</div><h2 id="play-title">猴山<span>磁吸互动</span></h2></div><a href="case.html?p=monkey">查看项目 <span aria-hidden="true">↗</span></a></header>
@@ -98,7 +98,7 @@
       if(!cancelled)point(event);
       if(!cancelled&&nearest>=0)place(nearest);
       else if(!cancelled)status.textContent="将灵猴放在亮起的圆点即可吸附。";
-      suppressClick=performance.now()+350;
+      draggedControl=cancelled ? null : last.el;
     }
     piecesOnStone[last.i].classList.remove("mp-in-hand");root.classList.remove("mp-dragging");ghost.hidden=true;
     ports[nearest]?.classList.remove("mp-magnet");nearest=-1;
@@ -107,6 +107,7 @@
   function bindDrag(el,i) {
     el.addEventListener("pointerdown",e=>{
       if(moving || !e.isPrimary || e.button!==0)return;
+      draggedControl=null;
       moving={pointer:e.pointerId,el,i,x:e.clientX,y:e.clientY,active:false};
       el.setPointerCapture(e.pointerId);
     });
@@ -122,7 +123,9 @@
     el.addEventListener("pointerup",e=>end(e,false));el.addEventListener("pointercancel",e=>end(e,true));
     el.addEventListener("lostpointercapture",e=>end(e,true));
     el.addEventListener("click",e=>{
-      if(e.detail && performance.now()<suppressClick)return;
+      const fromDrag=e.detail!==0 && draggedControl===el;
+      draggedControl=null;
+      if(fromDrag)return;
       choose(i);
       if(!e.detail) ports.find(b=>!b.hidden)?.focus({preventScroll:true});
     });
@@ -140,7 +143,12 @@
     label.textContent=s.name;
     label.setAttribute("aria-hidden","true");
     b.append(label);
-    b.addEventListener("click",e=>{place(i);if(!e.detail)thumbButtons[selected].focus({preventScroll:true})});
+    b.addEventListener("click",e=>{
+      const focused=document.activeElement===b;
+      place(i);
+      if(!e.detail)thumbButtons[selected].focus({preventScroll:true});
+      else if(focused)piecesOnStone[selected].focus({preventScroll:true});
+    });
     b.addEventListener("keydown",e=>{
       if(!["ArrowLeft","ArrowUp","ArrowDown","ArrowRight"].includes(e.key))return;
       e.preventDefault();const open=ports.filter(el=>!el.hidden),d=["ArrowLeft","ArrowUp"].includes(e.key)?-1:1;

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://guangy367-blip.github.io/sitemap.xml
