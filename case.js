@@ -69,7 +69,7 @@
 </div>`
   };
   const order = ["monkey", "cabinet", "beasts", "dufu"].filter(key => catalog[key]?.sections?.length);
-  if (!order.length) { document.documentElement.classList.remove("reader-active"); $("pages").textContent = "作品暂时无法读取。请返回作品索引重试。"; return; }
+  if (!order.length) { document.documentElement.classList.remove("reader-active"); $("pages").textContent = "作品暂时无法读取。请返回打印台重试。"; return; }
 
   const fixedWork = document.body.dataset.work || "";
   const entries = [], plates = [], groups = new Map();

@@ -205,7 +205,7 @@
         <p class="cm-meta"><time datetime="${p.year.replace(".","-")}">${p.year}</time><span>${p.category}</span></p><h3>${p.title}</h3>
         <p class="cm-client">${p.client}</p><p class="cm-description">${p.description}</p>
         <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>
-        <div class="cm-actions">${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案 <span aria-hidden="true">↗</span></a>':""}<button type="button" class="cm-share" data-share-view="commission">分享此委托</button></div></div>
+        <div class="cm-actions">${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集</a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案</a>':""}<button type="button" class="cm-share" data-share-view="commission">分享此委托</button></div></div>
         <div class="cm-sample">${art[p.theme]}${p.cue?`<p class="cm-response" role="status" aria-live="polite">${p.cue}</p>`:""}</div></section>`).join("")}</div></div>`;
     const buttons=[...host.querySelectorAll('[role="tab"]')],panels=[...host.querySelectorAll('[role="tabpanel"]')];
     wirePairs(host);

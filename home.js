@@ -69,7 +69,7 @@
     sealPrint.dataset.shape=imprint.key;
     sealButton.querySelector(".seal-label").textContent="换枚印章";
     projectLink.href="works/"+imprint.key+".html";
-    projectLink.textContent="看《"+imprint.title+"》 ↗";
+    projectLink.textContent="看《"+imprint.title+"》";
     projectLink.hidden=false;
     status.textContent="已盖上《"+imprint.title+"》作品印";
     nextImprint=(nextImprint+1)%imprints.length;

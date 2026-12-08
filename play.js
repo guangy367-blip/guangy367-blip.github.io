@@ -20,7 +20,7 @@
   let placed=start.slice(), selected=2, nearest=-1, moving=null, draggedControl=null;
   const poseImage=p=>"media/play-"+p.id+".webp";
   root.setAttribute("aria-labelledby","play-title");
-  root.innerHTML=`<header class="mp-head"><div><div class="eyebrow"><i></i> INTERACTIVE OBJECT</div><h2 id="play-title">猴山<span>磁吸互动</span></h2></div><a href="case.html?p=monkey">查看项目 <span aria-hidden="true">↗</span></a></header>
+  root.innerHTML=`<header class="mp-head"><div><div class="eyebrow"><i></i> INTERACTIVE OBJECT</div><h2 id="play-title">猴山<span>磁吸互动</span></h2></div><a href="case.html?p=monkey">查看项目</a></header>
   <div class="mp-installation"><div class="mp-stage" aria-label="太湖石磁吸摆件">
     <div class="mp-stone"><img class="mp-rock" src="media/play-rock-front.webp" width="1050" height="1023" loading="lazy" decoding="async" alt="七处可吸附位置的太湖石造型山体" draggable="false">
       <div class="mp-pieces"></div><div class="mp-sockets"></div><img class="mp-ghost" alt="" draggable="false" hidden></div>

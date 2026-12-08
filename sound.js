@@ -26,7 +26,7 @@
   player.innerHTML = `<header class="song-label">
     <span class="song-disc" aria-hidden="true"></span>
     <a class="song-source" tabindex="0" target="_blank" rel="noopener noreferrer" aria-label="在网易云音乐打开《江上清风游》· 变奏的梦想">
-      <strong>江上清风游</strong><span>网易云 <i aria-hidden="true">↗</i></span>
+      <strong>江上清风游</strong><span>网易云</span>
     </a>
     <button class="song-compact" type="button" aria-label="收起播放器">收起</button>
     <button class="song-stop" type="button" aria-label="停止音乐并关闭播放器">停止</button>

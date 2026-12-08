@@ -4,7 +4,7 @@
   if (!bar || !book || typeof book.showModal !== "function") return;
   const entries = [
     ["#cover-reel","封面","media/link-cover-portfolio.jpg","何星霆 · 打印工作室"],
-    ["#works","作品索引","media/gallery-monkey-01-s.webp","猴山 · 山石与灵猴"],
+    ["#works","打印作品","media/gallery-monkey-01-s.webp","猴山 · 山石与灵猴"],
     ["#journey","委托设计","boards/hearth-story/cover.webp","一席炉火 · 琉璃兽"],
     ["#profile","设计师履历","media/badge-portrait.webp","何星霆"],
     ["#honors","荣誉与证书","boards/monkey-traffic/cover.webp","猴来猴往 · 中华设计奖概念组金奖"],

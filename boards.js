@@ -101,9 +101,7 @@
       result.href = address(item.id,page);
       result.dataset.project = item.id;
       result.setAttribute("aria-label","翻至《" + item.title + "》第 " + page + " 页，" + detail);
-      const arrow = node("i","","→");
-      arrow.setAttribute("aria-hidden","true");
-      result.append(node("span","match-page","第 " + page + " 页"),node("span","",detail),arrow);
+      result.append(node("span","match-page","第 " + page + " 页"),node("span","",detail));
       if (card !== link) { card.append(result);return card; }
       const group = node("article","board-peek");
       group.append(link,result);

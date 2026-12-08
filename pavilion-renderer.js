@@ -1,266 +1,234 @@
-import {buildInstrument} from "./pavilion-instrument.js";
-import {buildAxis} from "./pavilion-axis.js";
+import {GLTFLoader} from "./engine/GLTFLoader.js";
 
-const W=1774, H=887;
-const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
+const W=1774,H=887;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const smooth=x=>x*x*(3-2*x);
+const rad=Math.PI/180;
 
-/** Each link has a physical side/back material and a calibrated, unlit photographic face. */
-export function createInstrumentRenderer(THREE,canvas,originalImg,cleanImg) {
-  const T=THREE;
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-  renderer.setClearColor(0x000000,0);
-  renderer.outputColorSpace=T.SRGBColorSpace;
-  renderer.toneMapping=T.NoToneMapping;
-  renderer.localClippingEnabled=true;
-  const scene=new T.Scene(),stage=new T.Group();
-  scene.add(stage);
-  const camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,1,12000);
-  scene.add(new T.HemisphereLight(0xffebce,0x7a706a,1.75));
-  const sun=new T.DirectionalLight(0xffdfba,2.2);
-  sun.position.set(866,1120,1020);scene.add(sun);
-  const cool=new T.DirectionalLight(0xb9cbd1,.62);
-  cool.position.set(-430,430,-650);scene.add(cool);
-  const textures=new Set(), materials=new Set();
-
-  function photoMaterial(image) {
-    const texture=new T.Texture(image);
-    texture.colorSpace=T.SRGBColorSpace;
-    texture.needsUpdate=true;
-    texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-    const material=new T.MeshBasicMaterial({map:texture,toneMapped:false});
-    textures.add(texture);materials.add(material);
-    return material;
-  }
-  const original=photoMaterial(originalImg),clean=photoMaterial(cleanImg);
-  const vertex=new T.Vector3(),faceNormal=new T.Vector3(),normalMatrix=new T.Matrix3();
-  function project(mesh,source) {
-    mesh.updateWorldMatrix(true,false);
-    const sourceGeometry=mesh.geometry;
-    const expanded=sourceGeometry.index ? sourceGeometry.toNonIndexed() : sourceGeometry;
-    const {position,normal}=expanded.attributes;
-    const uv=expanded.attributes.uv || new T.BufferAttribute(new Float32Array(position.count*2),2);
-    normalMatrix.getNormalMatrix(mesh.matrixWorld);
-    const edges=[],face=[];
-    for(let i=0;i<position.count;i+=3) {
-      // The average handles smooth turned shoulders and gently curved spool rims.
-      faceNormal.set(normal.getX(i)+normal.getX(i+1)+normal.getX(i+2),
-        normal.getY(i)+normal.getY(i+1)+normal.getY(i+2),
-        normal.getZ(i)+normal.getZ(i+1)+normal.getZ(i+2)).applyNormalMatrix(normalMatrix);
-      if(faceNormal.z<.085){edges.push(i,i+1,i+2);continue;}
-      face.push(i,i+1,i+2);
-      for(let j=i;j<i+3;j++) {
-        vertex.fromBufferAttribute(position,j).applyMatrix4(mesh.matrixWorld);
-        uv.setXY(j,vertex.x/W,vertex.y/H);
+// Camera targets refer to the same model, always in the pavilion's coordinates.
+// The first two moves are about the rail/nozzle junction, whose screen position is framed below.
+const views=[
+  {yaw:0,pitch:0,zoom:1,screenX:1217/W,screenY:308/H,target:[1217,H-308,68]},
+  {yaw:-31,pitch:5,zoom:1.105,screenX:.71,screenY:.375,target:[1217,H-308,68]},
+  {yaw:-22,pitch:4.5,zoom:.76,screenX:.797,screenY:.401,target:[1217,H-308,68]},
+  {yaw:-12,pitch:53,zoom:2.30,screenX:.50,screenY:.515,target:[1217,370,32]}
+];
+function cameraPose(chamber) {
+  const a=Math.floor(chamber),b=Math.min(3,a+1),t=chamber-a;
+  const p=views[a],q=views[b];
+  return {yaw:mix(p.yaw,q.yaw,t),pitch:mix(p.pitch,q.pitch,t),zoom:mix(p.zoom,q.zoom,t),
+    screenX:mix(p.screenX,q.screenX,t),screenY:mix(p.screenY,q.screenY,t),
+    target:p.target.map((v,i)=>mix(v,q.target[i],t))};
+}
+async function decoded(src) {
+  const im=new Image();im.src=src;await im.decode();return im;
+}
+function contactTexture(T) {
+  const c=document.createElement("canvas");c.width=c.height=128;
+  const ctx=c.getContext("2d"),g=ctx.createRadialGradient(64,64,0,64,64,64);
+  for(const [where,a] of [[0,.96],[.35,.84],[.75,.3],[1,0]])g.addColorStop(where,"rgba(20,12,6,"+a+")");
+  ctx.fillStyle=g;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c);
+}
+function studioEnv(T,renderer,img) {
+  const c=document.createElement("canvas");c.width=256;c.height=128;
+  const ctx=c.getContext("2d");ctx.filter="blur(6px)";ctx.drawImage(img,-12,-8,280,144);
+  ctx.filter="none";const g=ctx.createLinearGradient(0,0,256,70);
+  g.addColorStop(0,"#26211d");g.addColorStop(.57,"#50483e");g.addColorStop(.62,"#faead2");
+  g.addColorStop(.72,"#ffefda");g.addColorStop(.76,"#575046");g.addColorStop(1,"#393a37");
+  ctx.fillStyle=g;ctx.fillRect(0,0,256,24);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping;
+  const gen=new T.PMREMGenerator(renderer),rt=gen.fromEquirectangular(t);t.dispose();gen.dispose();return rt;
+}
+// A photographic room plate has very different depths at the rail, the wall and the tabletop.
+// Register the texture to the contact point and apply a smaller displacement to the distant wall.
+// The work camera sees the tabletop itself, reconstructed from the clean photographed ellipse.
+function buildRoom(T,image,overhead) {
+  const map=new T.Texture(image);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
+  const room=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,2);
+  const uniforms={photo:{value:map},chamber:{value:0},anchor:{value:new T.Vector2()},zoom:{value:1},turn:{value:0}};
+  const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
+    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`uniform sampler2D photo;uniform float chamber,zoom,turn;uniform vec2 anchor;varying vec2 v;
+    void main(){
+      vec2 uv=v;float foreground=1.-smoothstep(.12,.45,v.y);
+      if(chamber<2.99){
+        vec2 foot=vec2(.685,.205);
+        vec2 anchorUV=clamp(foot+anchor,.05,.95);
+        vec2 measured=foot+vec2(turn*.011*(1.-foreground),turn*.005);
+        // Monotone projective translation retains the photographed boundaries and
+        // every upright. The registered point on the deck stays beneath the frame.
+        vec2 factor=measured*(1.-anchorUV)/(anchorUV*(1.-measured));
+        uv=factor*v/(1.+(factor-1.)*v);
+        float dolly=max(zoom-1.,0.)*.4;
+        uv=measured+(uv-measured)/(1.+dolly);
+      }else{
+        uv=vec2(.64+(v.x-.5)*.64,.50+v.y*.49);
       }
-    }
-    expanded.clearGroups();
-    expanded.setAttribute("uv",uv);
-    expanded.setIndex(edges.concat(face));
-    if(edges.length) expanded.addGroup(0,edges.length,0);
-    if(face.length) expanded.addGroup(edges.length,face.length,1);
-    mesh.geometry=expanded;
-    if(expanded!==sourceGeometry) sourceGeometry.dispose();
-    mesh.material=[mesh.material, source==="clean"?clean:original];
+      vec2 reflected=clamp(uv,0.,1.);\n      vec3 col=texture2D(photo,reflected).rgb;
+      gl_FragColor=vec4(col,1.);
+      #include <colorspace_fragment>
+    }`});
+  const plane=new T.Mesh(new T.PlaneGeometry(2,2),material);plane.frustumCulled=false;room.add(plane);
+  const tableGeom=new T.BufferGeometry(),pts=[1037,179.4,0],uvs=[1037/W,1-718/H],indices=[];
+  for(let j=0;j<=120;j++){
+    const theta=2*Math.PI*j/120,x=1037+713*Math.cos(theta),z=625*Math.sin(theta);
+    pts.push(x,179.4,z);uvs.push(x/W,1-(718+Math.sin(theta)*65)/H);
+    if(j)indices.push(0,j+1,j);
   }
+  tableGeom.setAttribute("position",new T.Float32BufferAttribute(pts,3));tableGeom.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+  tableGeom.setIndex(indices);tableGeom.computeVertexNormals();
+  const sample=document.createElement("canvas");sample.width=416;sample.height=196;
+  const ctx=sample.getContext("2d"),scale=overhead.naturalWidth/880;
+  ctx.drawImage(overhead,177*scale,151*scale,146*scale,73*scale,0,0,416,196);
+  const grain=new T.CanvasTexture(sample);
+  grain.colorSpace=T.SRGBColorSpace;grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping;grain.anisotropy=4;
+  const wood=new T.MeshStandardMaterial({map:grain,color:0xedcba9,roughness:.49,metalness:.13,side:T.DoubleSide});
+  // Sampled surface follows the physical depth of the desk, so the grain stays sharp from above.
+  const tableUV=tableGeom.attributes.uv;
+  for(let i=0;i<tableUV.count;i++)tableUV.setXY(i,(pts[3*i]-500)/320,pts[3*i+2]/185);
+  const table=new T.Mesh(tableGeom,wood);table.receiveShadow=true;table.name="Worktop · photographed round tabletop";
+  return {room,screen,uniforms,table};
+}
+export async function createInstrumentRenderer(T,canvas,originalImg,cleanImg) {
+  const modelURL=new URL("./models/pavilion-printer.glb",import.meta.url);
+  const plateURL=originalImg.currentSrc||originalImg.src;
+  const [{scene:model},roomImage,overhead]=await Promise.all([new GLTFLoader().loadAsync(modelURL.href),
+    decoded(plateURL.replace("pavilion-instrument","pavilion-courtyard")),decoded(plateURL.replace("pavilion-instrument","pavilion-view-above"))]);
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.autoClear=false;
+  const scene=new T.Scene(),world=new T.Group(),camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,1,10000);
+  scene.add(world);world.add(model);
+  const assembly=model.children[0];assembly.position.set(0,0,0);assembly.scale.setScalar(1);
+  const joints=Object.fromEntries(["TimberFrame","HeatedBed","Gantry","Carriage","Spool","Bowden","PowerLoom"].map(n=>[n,model.getObjectByName(n)]));
+  const hemi=new T.HemisphereLight(0xffecda,0x6a5c50,1.45),sun=new T.DirectionalLight(0xffdeb5,1.34);
+  sun.position.set(870,1120,930);scene.add(hemi,sun);const environment=studioEnv(T,renderer,originalImg);scene.environment=environment.texture;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  sun.castShadow=true;sun.target.position.set(1217,420,0);sun.position.copy(sun.target.position).add(new T.Vector3(530,920,380));scene.add(sun.target);
+  const skylight=new T.DirectionalLight(0xffead8,.76);skylight.position.copy(sun.position);skylight.target=sun.target;scene.add(skylight);
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+  Object.assign(sun.shadow.camera,{left:-570,right:570,top:570,bottom:-570,near:150,far:2600});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.8;sun.shadow.bias=-.00045;
+  model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  const set=buildRoom(T,roomImage,overhead);scene.add(set.table);
+  const shadowMap=contactTexture(T);
+  function contact(x,z,w,d,alpha) {
+    const mat=new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:alpha,depthWrite:false});
+    const m=new T.Mesh(new T.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,179.9,z);m.renderOrder=-1;world.add(m);return m;
+  }
+  contact(1192,24,640,434,.74);
+  for(const x of [993,1442])for(const z of [-138,191])contact(x,z,112,94,.9);
+  // Orthographic front is almost level with the table; its narrow contact is registered separately.
+  const seam=new T.Mesh(new T.PlaneGeometry(560,14),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:.74,depthWrite:false}));
+  seam.position.set(1214,181,116);world.add(seam);seam.renderOrder=-1;
 
-  const instrument=buildInstrument(T,stage,{project});
-  const moveAxis=buildAxis(T,stage,{project});
-
-  // Batch rigid links by their shared parent, keeping independent transforms for
-  // the lift, carriage, rotating reel, and the two live-deformed cable geometries.
-  function batchRigid(parent) {
-    const batches=new Map();
-    for(const mesh of [...parent.children]) {
-      if(mesh.isGroup){batchRigid(mesh);continue;}
-      if(!mesh.isMesh || mesh.geometry.attributes.position.usage===T.DynamicDrawUsage ||
-          mesh.material.transparent || mesh.geometry.attributes.position.count===0)continue;
-      mesh.updateMatrix();
-      const geometry=mesh.geometry, attrs=geometry.attributes, index=geometry.index;
-      const ranges=Array.isArray(mesh.material) ? geometry.groups :
-        [{start:0,count:index?.count ?? attrs.position.count,materialIndex:0}];
-      const matrix=mesh.matrix;
-      const normalTransform=new T.Matrix3().getNormalMatrix(matrix);
-      for(const range of ranges) {
-        const material=Array.isArray(mesh.material)?mesh.material[range.materialIndex]:mesh.material;
-        let group=batches.get(material);
-        if(!group){group={p:[],n:[],u:[]};batches.set(material,group);}
-        for(let k=range.start;k<range.start+range.count;k++){
-          const j=index?index.getX(k):k;
-          vertex.fromBufferAttribute(attrs.position,j).applyMatrix4(matrix);
-          group.p.push(vertex.x,vertex.y,vertex.z);
-          faceNormal.fromBufferAttribute(attrs.normal,j).applyNormalMatrix(normalTransform);
-          group.n.push(faceNormal.x,faceNormal.y,faceNormal.z);
-          group.u.push(attrs.uv?.getX(j) ?? 0,attrs.uv?.getY(j) ?? 0);
-        }
-      }
-      parent.remove(mesh);geometry.dispose();
-    }
-    for(const [material,b] of batches) {
-      const geometry=new T.BufferGeometry();
-      geometry.setAttribute("position",new T.Float32BufferAttribute(b.p,3));
-      geometry.setAttribute("normal",new T.Float32BufferAttribute(b.n,3));
-      geometry.setAttribute("uv",new T.Float32BufferAttribute(b.u,2));
-      const mesh=new T.Mesh(geometry,material);mesh.name="Fixed surface batch";parent.add(mesh);
+  const hoses=[];
+  for(const name of ["Bowden","PowerLoom"]){
+    joints[name].traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const buffer=mesh.geometry.attributes.position;
+      buffer.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
+      hoses.push({buffer,rest:buffer.array.slice(),uv:mesh.geometry.attributes.uv,feed:name==="Bowden"});
+    });
+  }
+  function mechanical(x,y,depth,spool){
+    joints.Carriage.position.x=x-1217;joints.Gantry.position.y=y-(H-352);
+    joints.HeatedBed.position.z=depth;joints.Spool.rotation.x=spool;
+    for(const {buffer,rest,uv,feed} of hoses){
+      for(let i=0;i<buffer.count;i++){
+        const u=clamp(uv.getX(i)/17),w=smooth(u),a=Math.sin(u*Math.PI);
+        buffer.setXYZ(i,rest[i*3]+(x-1217)*w,rest[i*3+1]+(y-(H-352))*(feed?u*u:1)+a*(feed?24:15)*Math.abs(depth)/128,rest[i*3+2]+a*Math.abs(depth)*.12);
+      }buffer.needsUpdate=true;
     }
   }
-  batchRigid(stage);
-  stage.traverse(node=>{
-    if(!node.isMesh)return;
-    for(const m of Array.isArray(node.material)?node.material:[node.material]){
-      materials.add(m);if(m.map)textures.add(m.map);
-    }
-  });
+  const direction=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),look=new T.Vector3(),foot=new T.Vector3();
+  const ray=new T.Raycaster(),ndc=new T.Vector2();
+  let artwork=null,face=null,photo=null,artWidth=0,artDepth=0,resourceSerial=0,bufferWidth=0,lastKey="",lastProgress=0;
 
-  // These soft contact marks are local to the pieces that cast them, so the
-  // courtyard photograph and the geometry can stay in independent layers.
-  function shadeTexture() {
-    const c=document.createElement("canvas");c.width=128;c.height=64;
-    const ctx=c.getContext("2d");ctx.scale(2,1);
-    const g=ctx.createRadialGradient(32,32,0,32,32,32);
-    g.addColorStop(0,"rgba(25,15,9,.96)");
-    g.addColorStop(.43,"rgba(27,16,9,.76)");
-    g.addColorStop(.78,"rgba(30,17,10,.25)");g.addColorStop(1,"rgba(30,17,10,0)");
-    ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
-    const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;textures.add(texture);return texture;
-  }
-  const shadeMap=shadeTexture();
-  function contact(x,y,width,height,opacity,z,map=shadeMap,floorDepth=0) {
-    const m=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,opacity,toneMapped:false});
-    materials.add(m);
-    const geometry=new T.PlaneGeometry(width,height);
-    if(floorDepth) {
-      // The table recedes upward across the neutral plate. Keep each shadow on
-      // that receding surface while the camera can see the sides of the feet.
-      const points=geometry.attributes.position;
-      for(let i=0;i<points.count;i++)points.setZ(i,-points.getY(i)*floorDepth/height);
-      geometry.computeVertexNormals();
-    }
-    const shadow=new T.Mesh(geometry,m);
-    shadow.position.set(x,H-y,z);shadow.renderOrder=-2;stage.add(shadow);return shadow;
-  }
-  contact(1191,701.9,578,21,.57,8,shadeMap,220);
-  contact(985,706.1,94,9.3,.80,101,shadeMap,58);
-  contact(1438,706.2,87,8.3,.76,101,shadeMap,57);
-  contact(1105,693.3,511,24,.24,-42,shadeMap,208);
-
-  const cut=new T.Plane(new T.Vector3(0,-1,0),H);
-  let current=null,print=null,printShadow=null,assetMaterials=[],assetTextures=[];
-  let artSerial=0,renderedSerial=-1,lastPose=null,lastFill=1,bufferWidth=0,disposed=false;
-  const target=new T.Vector3(),camOffset=new T.Vector3(),forward=new T.Vector3(),ray=new T.Raycaster(),ndc=new T.Vector2();
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  function releasePrint() {
-    if(print){stage.remove(print);print.traverse(n=>n.geometry?.dispose());}
-    if(printShadow){stage.remove(printShadow);printShadow.geometry.dispose();printShadow.material.dispose();}
-    for(const m of assetMaterials)m.dispose();
-    for(const texture of assetTextures)texture.dispose();
-    print=printShadow=null;assetMaterials=[];assetTextures=[];
-  }
-
-  function artworkContact(art) {
-    // Sample the lowermost part of the real silhouette. Separate feet leave
-    // separate contact marks, while an edition with a straight base gets one.
-    const n=128, rows=20;
-    const c=document.createElement("canvas");c.width=n;c.height=rows;
-    const ctx=c.getContext("2d",{willReadFrequently:true});
-    const cropHeight=Math.max(1,Math.min(art.canvas.height,Math.ceil(art.canvas.height*.13)));
-    ctx.drawImage(art.canvas,0,art.canvas.height-cropHeight,art.canvas.width,cropHeight,8,0,n-16,rows);
-    const pixels=ctx.getImageData(0,0,n,rows),strength=new Float32Array(n);
-    for(let x=0;x<n;x++)for(let y=0;y<rows;y++){
-      const alpha=pixels.data[4*(y*n+x)+3]/255;
-      strength[x]=Math.max(strength[x],alpha*Math.exp((y-rows+1)*.15));
-    }
-    for(let x=0;x<n;x++) {
-      let value=0,weight=0;
-      for(let k=-7;k<=7;k++){
-        const w=Math.exp(-k*k/15);
-        value+=strength[clamp(x+k,0,n-1)]*w;weight+=w;
-      }
-      for(let y=0;y<rows;y++){
-        const i=4*(y*n+x);
-        pixels.data[i]=31;pixels.data[i+1]=19;pixels.data[i+2]=10;
-        pixels.data[i+3]=Math.round(237*value/weight*Math.exp(-.047*(y-rows/2)**2));
-      }
-    }
-    ctx.putImageData(pixels,0,0);
-    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;assetTextures.push(map);
-    return map;
-  }
-
-  function setArtwork(art) {
-    if(disposed || (current===art && print))return;
-    releasePrint();current=art;artSerial++;
-    if(!art){if(lastPose)render(lastPose);return;}
-    const width=art.width,height=art.height;
-    const texture=new T.CanvasTexture(art.canvas);
-    texture.colorSpace=T.SRGBColorSpace;
-    texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-    assetTextures.push(texture);
-    const faceMaterial=new T.MeshBasicMaterial({map:texture,toneMapped:false,transparent:true,
-      alphaTest:1/255,depthWrite:true,clippingPlanes:[cut]});
-    assetMaterials.push(faceMaterial);
-    const face=new T.Mesh(new T.PlaneGeometry(width,height),faceMaterial);
-    face.name="Artwork · original transparent image";
-    face.renderOrder=1;
-    print=new T.Group();
-    print.position.set(art.cx,H-art.bed+height/2,36);
-    print.add(face);print.userData.face=face;stage.add(print);
-    printShadow=contact(art.cx-1.6,art.bed+1.1,width*128/112,7.6,.53,35.4,artworkContact(art));
-    // This material belongs to the selected work, unlike the shadow map shared with the feet.
-    materials.delete(printShadow.material);
-    if(lastPose)render(lastPose);
-  }
-
-  function render(pose={}) {
-    if(disposed)return;
-    const requestedWidth=canvas.clientWidth || canvas.parentElement?.clientWidth || W;
-    const width=clamp(Math.round(requestedWidth*Math.min(window.devicePixelRatio||1,1.8)),256,2560);
-    const resized=width!==bufferWidth;
-    if(resized){bufferWidth=width;renderer.setSize(width,Math.round(width*H/W),false);}
-    const x=Number.isFinite(pose.x)?pose.x:1217, y=Number.isFinite(pose.y)?pose.y:352;
-    const fill=clamp(pose.fill??1,0,1),progress=clamp(pose.progress??fill,0,1),orbit=clamp(pose.orbit??0,-1,1);
-    const still=reduced.matches;
-    if(!resized&&artSerial===renderedSerial&&lastPose&&lastPose.x===x&&lastPose.y===y&&lastPose.fill===fill&&
-        lastPose.progress===progress&&lastPose.orbit===orbit&&lastPose.still===still)return;
-    lastPose={x,y,fill,progress,orbit,still};lastFill=fill;renderedSerial=artSerial;
-    moveAxis(x,y,progress);instrument.tick(progress);
-    target.set(current?.cx??1217,H-(current?.bed??599)+(current?.height??220)*.45,36);
-    const arc=!still&&progress>0&&progress<1?Math.sin(Math.PI*progress)**2:0;
-    const yaw=orbit*.04014*(1-.65*arc)-arc*.18326;
-    const pitch=arc*.06458;
-    const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-    // Swing toward the spool, then settle exactly on the original optical
-    // axis. The short rise shows the steel bed and keeps the product in place.
-    const rotate=(p)=>{
-      const dx=p.x-target.x,dy=p.y-target.y,dz=p.z-target.z;
-      const tiltedDepth=cp*dz-sp*dy;
-      return p.set(target.x+c*dx+s*tiltedDepth,target.y+cp*dy+sp*dz,target.z-s*dx+c*tiltedDepth);
+  const rows=10;
+  const ink={value:0};
+  function setArtwork(art){
+    if(artwork===art)return;
+    if(face){joints.HeatedBed.remove(face);face.geometry.dispose();face.material.dispose();photo.dispose();face=null;}
+    artwork=art;resourceSerial++;
+    if(!art)return;
+    const k=Math.min(297/art.canvas.width,201/art.canvas.height);
+    artWidth=art.canvas.width*k;artDepth=art.canvas.height*k;
+    photo=new T.CanvasTexture(art.canvas);photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const mat=new T.MeshBasicMaterial({map:photo,transparent:true,alphaTest:.02,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.scan=ink;
+      shader.fragmentShader="uniform float scan;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+        #include <map_fragment>
+        float y=clamp(1.-vMapUv.y,0.,.99999);
+        float band=floor(y*10.);
+        float cursor=mix(vMapUv.x,1.-vMapUv.x,mod(band,2.));
+        if ((band+cursor)/10.>scan) discard;
+      `);
     };
-    camera.position.copy(rotate(camOffset.set(W/2,H/2,6000)));
-    camera.lookAt(rotate(forward.set(W/2,H/2,0)));camera.updateMatrixWorld();
-    if(print){
-      print.visible=fill>0;
-      cut.constant=H-current.bed+current.height*fill+.025;
-      printShadow.visible=fill>0;printShadow.material.opacity=.53*Math.min(1,fill*7);
+    const points=[],uvs=[0,1,1,1,1,0,0,0];
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+      const z=-11+(v-.5)*artDepth;points.push(1217+(u-.5)*artWidth,bedY(z)+.82,z);
+    }
+    const geom=new T.BufferGeometry();geom.setAttribute("position",new T.Float32BufferAttribute(points,3));geom.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));geom.setIndex([0,2,1,0,3,2]);geom.computeVertexNormals();
+    face=new T.Mesh(geom,mat);face.name="Product photograph on travelling build plate";face.renderOrder=2;joints.HeatedBed.add(face);
+  }
+  function bedY(z){return H-(581.2+(z/1.95+73)*(21/135));}
+  function trace(progress) {
+    const time=progress*3.32,f=clamp((time-.46)/2.56);
+    const r=Math.min(rows-1,Math.floor(f*rows)),step=f*rows-r;
+    const u=(r%2===0?step:1-step),v=(r+.5)/rows;
+    const localZ=-11+(v-.5)*artDepth;
+    const start=smooth(clamp(time/.39)),finish=smooth(clamp((time-3.02)/.30));
+    return {x:mix(mix(1217,1217+(u-.5)*artWidth,start),1360,finish),
+      y:mix(mix(H-352,bedY(localZ)+1.8,start),H-326,finish),
+      z:mix((69-localZ)*start,4,finish),fill:f,spool:-f*Math.PI*.95};
+  }
+  let previousMech="";
+  function render(pose={}) {
+    const chamber=clamp(pose.camera??(pose.scene==="work"?3:pose.chamber??0),0,3),progress=clamp(pose.progress??0);
+    const width=clamp(Math.round((canvas.clientWidth||W)*Math.min(devicePixelRatio||1,1.55)),320,2420);
+    if(width!==bufferWidth){renderer.setSize(width,Math.round(width/W*H),false);bufferWidth=width;}
+    const key=[width,resourceSerial,chamber,progress].join("/");
+    if(key===lastKey)return;lastKey=key;lastProgress=progress;
+    const work=chamber>=2.99,c=cameraPose(chamber);
+    const yaw=c.yaw*rad,pitch=c.pitch*rad;
+    direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+    right.set(Math.cos(yaw),0,-Math.sin(yaw));up.crossVectors(direction,right);
+    look.fromArray(c.target).addScaledVector(right,-(c.screenX-.5)*W/c.zoom).addScaledVector(up,-(.5-c.screenY)*H/c.zoom);
+    camera.position.copy(look).addScaledVector(direction,4500);camera.up.copy(up);camera.lookAt(look);camera.zoom=c.zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    const tracing=work&&artwork?trace(progress):{x:1217,y:H-352,z:0,fill:0,spool:0};
+    const mechKey=[tracing.x,tracing.y,tracing.z].join("/");
+    if(mechKey!==previousMech){mechanical(tracing.x,tracing.y,tracing.z,tracing.spool);previousMech=mechKey;renderer.shadowMap.needsUpdate=true;}
+    if(face){face.visible=work&&tracing.fill>0;ink.value=tracing.fill;}
+    set.table.visible=work;seam.visible=!work;
+    renderer.clear();
+    if(chamber>.0001){
+      foot.set(1217,180,0).project(camera);set.uniforms.chamber.value=chamber;set.uniforms.zoom.value=c.zoom;
+      set.uniforms.anchor.value.set((foot.x+1)/2-.685,(foot.y+1)/2-.205);set.uniforms.turn.value=-Math.sin(yaw);
+      renderer.render(set.room,set.screen);renderer.clearDepth();
     }
     renderer.render(scene,camera);
   }
   function hit(x,y) {
-    if(!print||!print.visible||!Number.isFinite(x)||!Number.isFinite(y))return false;
-    ndc.set(2*x/W-1,1-2*y/H);ray.setFromCamera(ndc,camera);
-    const h=ray.intersectObject(print.userData.face,false)[0];
-    if(!h?.uv||h.uv.y>lastFill+.001)return false;
-    const alpha=current.alphaAt?.(h.uv.x,1-h.uv.y) ?? true;
-    return typeof alpha==="boolean"?alpha:alpha>=18;
+    if(!face?.visible||lastProgress<.999)return false;
+    ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,camera);
+    const found=ray.intersectObject(face,false)[0];return !!found?.uv&&artwork.alphaAt(found.uv.x,1-found.uv.y)>12;
   }
-  function dispose() {
-    if(disposed)return;
-    disposed=true;releasePrint();
-    scene.traverse(node=>node.geometry?.dispose());
-    for(const m of materials)m.dispose();
-    for(const texture of textures)texture.dispose();
-    renderer.dispose();
+  function pickPoint() {
+    if(!face?.visible)return null;
+    const p=new T.Vector3();
+    for(let j=0;j<18;j++)for(let i=0;i<16;i++){
+      const u=.5+(i%2?1:-1)*Math.ceil(i/2)/18,v=.54+(j%2?1:-1)*Math.ceil(j/2)/21;
+      if(artwork.alphaAt(u,v)<90)continue;
+      const z=-11+(v-.5)*artDepth;p.set(1217+(u-.5)*artWidth,bedY(z)+.82,z);
+      face.localToWorld(p).project(camera);return {x:(1+p.x)*W/2,y:(1-p.y)*H/2};
+    }return null;
   }
-  render();
-  return {setArtwork,render,hit,dispose};
+  function dispose(){const materials=new Set(),maps=new Set();
+    for(const graph of [scene,set.room])graph.traverse(n=>{n.geometry?.dispose();if(n.material)materials.add(n.material);});
+    for(const m of materials){for(const property of Object.values(m))if(property?.isTexture)maps.add(property);m.dispose();}
+    for(const m of maps)m.dispose();environment.dispose();renderer.dispose();
+  }
+  render();return {setArtwork,render,hit,pickPoint,dispose};
 }

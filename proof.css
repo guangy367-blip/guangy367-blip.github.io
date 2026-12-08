@@ -83,7 +83,7 @@
  position:relative;transform:translateY(var(--proof-raise));
  box-shadow:0 calc(-1 * var(--proof-raise)) 0 #a97b64;transition:transform .25s,box-shadow .25s
 }
-#works .cards:not(.list) .card-enter::after{content:" ↗";display:inline-block;transform:translate(calc(var(--proof-notice) * 3px),calc(var(--proof-notice) * -2px));transition:transform .2s}
+#works .cards:not(.list) .card-enter::after{content:none;display:inline-block;transform:translate(calc(var(--proof-notice) * 3px),calc(var(--proof-notice) * -2px));transition:transform .2s}
 #works .cards.list .card{
  background:linear-gradient(90deg,#272721dd,#1a1b1700) no-repeat 0 50% / calc(var(--proof-rule) * 100%) 100%;
  transition:background-size .28s
@@ -91,7 +91,7 @@
 #works .cards.list .card .photo,#works .cards.list .card-copy{translate:var(--proof-indent) 0;transition:translate .27s cubic-bezier(.2,.7,.3,1)}
 #works .cards.list .card .card-enter{margin-right:27px}
 #works .cards.list .card::after{
- content:"↗";position:absolute;right:4px;top:50%;font:16px/1 Arial,sans-serif;color:#e0ac90;
+ content:none;position:absolute;right:4px;top:50%;font:16px/1 Arial,sans-serif;color:#e0ac90;
  opacity:var(--proof-notice);transform:translate(calc((var(--proof-notice) - 1) * 6px),-50%);transition:opacity .18s,transform .22s
 }
 @media(hover:hover) and (pointer:fine){
