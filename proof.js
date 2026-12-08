@@ -26,6 +26,12 @@
   if (!entries.length || entries.some(item=>!item.action)) return;
   const reduce = matchMedia("(prefers-reduced-motion:reduce)");
   const desktop = matchMedia("(hover:hover) and (pointer:fine)");
+  const coverTitles = {
+    monkey:["Monkey","Mountain"],
+    cabinet:["Caught","in the Act"],
+    beasts:["Eastern","Little Beasts"],
+    dufu:["Roof Gone","Again"]
+  };
   const table = document.createElement("div");
   table.id="proof-table";table.className="object-index proof-table";
   table.innerHTML = `<div class="object-display proof-pile"><div class="object-stage"><a class="object-door"><span class="object-space"></span></a><button class="object-examine" type="button" aria-expanded="false" aria-controls="object-specimen"><i aria-hidden="true"></i><span></span></button><button type="button" class="object-retry" hidden>重新载图</button><a class="object-specimen" id="object-specimen" hidden><span class="specimen-frame"></span><span class="specimen-caption"><span></span><i aria-hidden="true">↗</i></span></a></div><div class="object-legend"><span class="object-material"></span><span class="object-english" lang="en"></span></div></div>
@@ -45,6 +51,13 @@
   const notice = table.querySelector(".object-sr");
   const material = table.querySelector(".object-material");
   const english = table.querySelector(".object-english");
+  const legend = table.querySelector(".object-legend");
+  const scenery = document.createElement("span");
+  scenery.className="cover-scenery";
+  scenery.setAttribute("aria-hidden","true");
+  scenery.append(document.createElement("i"),document.createElement("i"));
+  door.prepend(scenery,english);
+  legend.append(examine);
   const modeButton=document.createElement("button");
   modeButton.type="button";modeButton.dataset.view="proof";modeButton.textContent="器物";switcher.prepend(modeButton);
   switcher.dataset.proofReady="";switcher.setAttribute("role","group");
@@ -76,6 +89,7 @@
   function showMechanism(index, open) {
     const entry = entries[index];
     const detail = mechanisms[entry.key];
+    if(open)window.objectGestures?.close(stage);
     examine.setAttribute("aria-expanded",String(open));
     examine.querySelector("span").textContent = open ? "收起细节" : "看"+detail.part;
     stage.toggleAttribute("data-inspecting",open);
@@ -95,6 +109,7 @@
     specimenFrame.replaceChildren(print);
   }
   examine.addEventListener("click",()=>showMechanism(selection,specimen.hidden));
+  stage.addEventListener("object-actuate",()=>{if(!specimen.hidden)showMechanism(selection,false);});
   stage.addEventListener("keydown",event=>{
     if(event.key==="Escape" && !specimen.hidden){
       event.preventDefault();showMechanism(selection,false);examine.focus({preventScroll:true});
@@ -102,6 +117,7 @@
   });
   function label(index,announce){
     const entry=entries[index];
+    stage.dataset.cover=entry.key;
     choices.forEach((button,i)=>{
       button.setAttribute("aria-pressed",String(i===index));
       entries[i].card.toggleAttribute("data-current",i===index);
@@ -110,7 +126,15 @@
     door.href=entry.url;door.setAttribute("aria-label","查看"+entry.title+"设计过程");
     read.href=entry.url;read.setAttribute("aria-label","查看"+entry.title+"设计过程");
     play.href="case-play.html?p="+entry.key;play.textContent=entry.action.play;
-    material.textContent=entry.action.description;english.textContent=entry.english;
+    material.textContent=entry.action.description;
+    if(english.dataset.work!==entry.key){
+      const lines=coverTitles[entry.key];
+      const titleLines=lines.map(line=>{
+        const span=document.createElement("span");span.textContent=line;return span;
+      });
+      english.replaceChildren(titleLines[0],document.createTextNode(" "),titleLines[1]);
+      english.dataset.work=entry.key;
+    }
     pair.href="pairs/"+entry.action.pair+".html";
     pair.textContent="对读《"+entry.action.companion+"》";
     pair.setAttribute("aria-label","并排看《"+entry.title+"》与《"+entry.action.companion+"》");
@@ -136,6 +160,7 @@
     requested=selection=index;const entry=entries[index];
     label(index,announce);remember();
     if(!near || mode!=="proof")return;
+    window.objectGestures?.select(stage,entry.key);
     if(space.firstElementChild?.dataset.key===entry.key){table.removeAttribute("aria-busy");return;}
     table.setAttribute("aria-busy","true");
     try{
@@ -171,7 +196,10 @@
     cards.classList.toggle("list",value==="list");
     modes.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.view===value)));
     if(objects)choose(requested,false);
-    else if(near)showPlates();
+    else {
+      window.objectGestures?.close(stage);
+      if(near)showPlates();
+    }
     if(before&&!reduce.matches)(objects?table:cards).animate?.([{opacity:.56,translate:"0 5px"},{opacity:1,translate:"0 0"}],{duration:260,easing:"ease-out"});
     remember();
   }
@@ -183,6 +211,7 @@
   };
   table.addEventListener("keydown",e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    if(e.defaultPrevented || stage.contains(e.target) && !door.contains(e.target))return;
     const onChoice=choices.includes(e.target);
     if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1,onChoice);}
     else if(onChoice&&(e.key==="Home"||e.key==="End")){

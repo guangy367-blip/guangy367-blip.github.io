@@ -1,0 +1,98 @@
+/* The product cutouts used in the workshops retain their original proportions. */
+.object-stage .og-trigger,.og-room button {
+  appearance:none;font-family:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.object-stage .og-trigger,.og-room .og-close {
+  z-index:6;position:absolute;
+  font:500 clamp(12px, .9vw, 16px)/1.3 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  letter-spacing:.04em;border:0;
+}
+.object-stage .og-trigger {
+  inset:auto auto 5% 5%;min-height:44px;padding:0 17px;
+  display:inline-flex;gap:11px;align-items:center;
+  border-radius:100px;background:#f5f0df;color:#2b2921;
+  box-shadow:0 1px 2px #30251528;transition:transform .16s,box-shadow .16s;
+}
+.object-stage .og-trigger::before {
+  content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;
+  background:currentColor;box-shadow:0 0 0 3px #514f3e22;
+}
+.object-stage .og-trigger:hover {transform:translateY(-2px);box-shadow:0 4px 10px #30251532}
+.object-stage .og-trigger:active {transform:scale(.97)}
+.og-room {
+  --og-ink:#312d21;--og-type:#453e31;
+  position:absolute;inset:0;isolation:isolate;z-index:5;overflow:hidden;
+  background:#d3d0b6;color:var(--og-ink);container-type:inline-size;
+}
+.og-room[data-key=monkey] {background:radial-gradient(ellipse at 90% 10%,#f6efce 4%,#d7d1b6 57%,#beb797)}
+.og-room[data-key=cabinet] {--og-ink:#fff1d8;--og-type:#e2cfaa;background:radial-gradient(ellipse at 90% 74%,#76452d,#3d2c25 54%,#302822)}
+.og-room[data-key=beasts] {background:radial-gradient(ellipse at 85% 10%,#edecce 8%,#cbd6b6 52%,#a8ba9d)}
+.og-room[data-key=dufu] {--og-ink:#f8ecd5;--og-type:#e6d8bd;background:radial-gradient(ellipse at 90% 56%,#82735b,#524f40 62%,#414537)}
+.og-room[hidden],.og-room [hidden] {display:none!important}
+.og-room .og-close {
+  top:3%;right:4%;padding:7px 4px;min-height:44px;border:0;background:transparent;color:var(--og-ink);
+  text-decoration:underline;text-underline-offset:.35em;text-decoration-color:currentColor;
+}
+.og-copy {position:absolute;left:5%;top:32%;width:31%;pointer-events:none;z-index:1}
+.og-copy strong {display:block;font:400 clamp(23px,5.3cqw,64px)/1.15 "Songti SC","STSong",SimSun,serif;letter-spacing:-.065em}
+.og-copy span {display:block;margin-top:.85em;font:400 clamp(12px,1.92cqw,17px)/1.65 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--og-type);text-wrap:pretty}
+.og-art {position:absolute;inset:0;pointer-events:none}
+.og-art img {display:block;max-width:none;max-height:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.og-art button {pointer-events:auto;border:0;padding:0;background:none}
+.og-room .og-art button:focus-visible,.og-room .og-close:focus-visible {outline:2px solid var(--og-ink);outline-offset:2px}
+.og-stone {width:min(57%,68cqw);aspect-ratio:1050 / 1023;position:absolute;right:5%;bottom:6%;
+  filter:drop-shadow(0 8px 4px #3c341c29)}
+.og-rock {width:100%;height:100%}
+.og-fixed-monkey,.og-monkey-grip {position:absolute;display:block}
+.og-monkey-grip {width:13%;transform:translate(-50%,-2%);touch-action:none;cursor:grab!important;z-index:2}
+.og-monkey-grip:active {cursor:grabbing!important}
+.og-monkey {width:100%;height:auto;filter:drop-shadow(1px 3px 2px #2d251c47)}
+.og-socket {position:absolute;transform:translate(-50%,-50%);width:clamp(25px,5.8cqw,45px);aspect-ratio:1;z-index:1}
+.og-socket::after {content:"";position:absolute;inset:calc(50% - 5px);border-radius:50%;border:1.2px solid #fff8dc;background:#634a31;box-shadow:0 0 0 3px #5c4a3233}
+.og-socket:hover::after,.og-socket:focus-visible::after {background:#be532e}
+.og-cabinet {
+  position:absolute;right:3.5%;bottom:16%;width:58%;aspect-ratio:1.22;
+  perspective:800px;filter:drop-shadow(0 18px 14px #140c078c);--og-pull:0;
+}
+.og-drawer-well {
+  position:absolute;inset:6% 1% 9%;overflow:hidden;
+  border:clamp(3px,.7cqw,8px) solid #614226;
+  background:linear-gradient(110deg,#211407bb,#25180f77),url(media/caseplay-wood.webp) center/cover;
+  box-shadow:inset 0 14px 14px #100904a6;
+}
+.og-cast {position:absolute;display:flex;align-items:end;justify-content:center;inset:4% 4% 30%;gap:1%;transform:translateY(calc((1 - var(--og-pull))*14%));transition:transform .5s cubic-bezier(.22,.78,.24,1)}
+.og-cast .og-actor {width:24%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 3px 2px #0007)}
+.og-room .og-drawer-face {
+  position:absolute;top:5%;left:0;width:100%;height:84%;
+  overflow:hidden;cursor:grab;touch-action:none;transform-origin:center top;
+  transform:translateY(calc(var(--og-pull)*68%)) rotateX(calc(var(--og-pull)*23deg)) scaleY(calc(1 - var(--og-pull)*.62));
+  background:#84522c url(media/caseplay-wood.webp) center/cover;border:1px solid #b37c48;
+  box-shadow:inset 0 -6px 0 #4d2d19,0 6px 10px #1e0e0a73;
+  transition:transform .53s cubic-bezier(.2,.72,.2,1);
+}
+.og-drawer-face .og-brass {width:100%;height:100%;object-fit:cover}
+.og-room .og-dragging .og-drawer-face,.og-dragging .og-cast {transition:none}
+.og-drawer-face:active {cursor:grabbing}
+.og-pet {position:absolute;right:1%;bottom:6%;width:59%;height:82%;display:flex;align-items:end;justify-content:center}
+.og-qilin {width:83%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(3px 6px 4px #32351d38)}
+.og-room .og-token {position:absolute;left:0;bottom:1%;width:31%;aspect-ratio:1;filter:drop-shadow(2px 4px 2px #29291c66);transform:rotate(-9deg)}
+.og-coin {width:100%;height:100%;object-fit:contain}
+.og-house {width:64%;aspect-ratio:1120 / 747;position:absolute;right:1%;bottom:10%;filter:drop-shadow(3px 8px 4px #2725185e)}
+.og-house img {position:absolute;inset:0;width:100%;height:100%}
+.og-tissue,.og-tissue-reserve {transform-origin:49% 35.5%}
+.og-room .og-tissue-grip {position:absolute;top:1%;right:3%;width:52%;height:34%;touch-action:none;cursor:grab}
+.og-room .og-tissue-grip:active {cursor:grabbing}
+.og-room[data-key=dufu] .og-copy {width:auto;top:9%;writing-mode:vertical-rl;display:flex;flex-direction:column;gap:9px}
+.og-room[data-key=dufu] .og-copy :is(strong,span) {margin:0;white-space:nowrap;font:400 clamp(13px,3.35cqw,40px)/1.18 "Songti SC","STSong",SimSun,serif;letter-spacing:.025em;color:var(--og-ink)}
+.og-room[data-key=dufu] .og-copy span {padding-top:1em}
+.object-stage[data-playing-cover] .object-door {pointer-events:none}
+@media(max-width:660px) {
+  .object-stage .og-trigger {min-height:36px;padding:0 12px;gap:8px}
+  .og-room .og-close {min-height:36px;top:1%}
+  .og-copy span {line-height:1.4}
+}
+@media(prefers-reduced-motion:reduce) {
+  .og-room *,.object-stage .og-trigger {animation:none!important;transition:none!important}
+}
+
