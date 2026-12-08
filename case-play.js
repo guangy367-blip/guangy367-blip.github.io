@@ -19,7 +19,9 @@
   const root = byId("interactive");
   byId("return").href = reader;
   byId("return").addEventListener("click", event => {
-    if(event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || history.length<2) return;
+    // Stable work links already carry the selected chapter. A history traversal
+    // can restore an old scroll origin after a host canonicalizes its URL.
+    if(fixedReader || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || history.length<2) return;
     const nav=window.navigation;
     const previous=nav?.currentEntry
       ? nav.entries().find(entry=>entry.index===nav.currentEntry.index-1)?.url
