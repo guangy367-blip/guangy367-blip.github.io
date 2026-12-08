@@ -26,7 +26,7 @@
   player.innerHTML = `<header class="song-label">
     <span class="song-disc" aria-hidden="true"></span>
     <a class="song-source" tabindex="0" target="_blank" rel="noopener noreferrer" aria-label="在网易云音乐打开《江上清风游》· 变奏的梦想">
-      <strong>江上清风游</strong><span>网易云</span>
+      <strong>江上清风游</strong><span>网易云 <i aria-hidden="true">↗</i></span>
     </a>
     <button class="song-compact" type="button" aria-label="收起播放器">收起</button>
     <button class="song-stop" type="button" aria-label="停止音乐并关闭播放器">停止</button>
@@ -77,9 +77,9 @@
     const anchor = opener.getBoundingClientRect();
     const margin = 10;
     const clamp = (n,max) => Math.max(margin,Math.min(n,max-margin));
-    const selectors = ".cover-nav a,.cover-nav button,.pavilion-word,.cover-choices a,.cover-choices button,.workshop-readout,.reading-place a,.reading-actions a,.reading-actions button,footer a,footer button";
+    const selectors = ".cover-nav a,.cover-nav button,.print-sheet,.print-commission,.branch-note,.cover-heading h1,.cover-subtitle,.cover-enter,.film-cue,.camera-switch button,.reading-place a,.reading-actions a,.reading-actions button,footer a,footer button";
     const obstacles = [...document.querySelectorAll(selectors)].filter(n=>!n.closest("[inert],[hidden]")).map(n=>({
-      rect:n.getBoundingClientRect(),weight:n.matches(".pavilion-word") ? .1 : 10
+      rect:n.getBoundingClientRect(),weight:n.matches(".cover-heading h1,.cover-subtitle") ? .1 : 10
     })).filter(({rect:r})=>r.width && r.height && r.top<areaH && r.bottom>0);
     const xs = new Set([anchor.right-width,margin,areaW-width-margin,...obstacles.flatMap(({rect:r})=>[r.left-width-6,r.right+6])].map(x=>clamp(x,areaW-width)));
     const ys = new Set([anchor.bottom+6,anchor.top-height-6,margin,areaH-height-margin,...obstacles.flatMap(({rect:r})=>[r.top-height-6,r.bottom+6])].map(y=>clamp(y,areaH-height)));

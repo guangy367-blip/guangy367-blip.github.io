@@ -18,7 +18,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "peek-step";
-    button.innerHTML = '<span>预翻</span><span class="peek-folio"></span>';
+    button.innerHTML = '<span>预翻</span><span class="peek-folio"></span><i aria-hidden="true">→</i>';
     const folio = button.querySelector(".peek-folio");
     tools.append(button);
     card.append(link, tools);

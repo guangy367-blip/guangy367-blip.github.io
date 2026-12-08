@@ -2,11 +2,11 @@
   "use strict";
 
   const projects = [
-    {key:"yushu",tabId:"cm-tab-2",panelId:"cm-panel-2",cue:"点选一张冠饰原稿。",tab:"玉漱",year:"2026.09",category:"品牌 IP 提案",title:"玉漱 · 冠灵",client:"玉漱 IP 形象设计",description:"为品牌探索十套角色方向。「冠灵」选取不同时期的冠饰与衣纹，以统一的比例和轮廓，把汉、宋、明的造型串成系列。",output:"十套创意提案，图示为「冠灵」系列节选",theme:"porcelain"},
-    {key:"zodiac",tabId:"commission-squeeze",panelId:"cm-panel-3",cue:"按住生肖，松手回弹。",tab:"捏捏乐",year:"2026.09",category:"解压玩具",title:"生肖捏捏乐",client:"十二生肖系列产品设计",description:"把十二生肖收进圆润的掌心体量。牛角、兔耳与猴尾保留各自的辨识度，短绒质感和收拢的轮廓让它们像在掌心里打盹。",output:"十二款生肖解压玩具造型设计",theme:"squeeze"},
-    {key:"khs",tabId:"commission-khs",panelId:"cm-panel-1",cue:"点海豹，让它跃入泳道。",tab:"KHS 海豹",year:"2025.09",category:"赛事吉祥物",title:"KHS 游泳海豹",client:"KHS 中外青少年游泳赛事",description:"两只斑点海豹戴上泳镜、抬起脚蹼，用同一个起步动作呼应青少年游泳赛。湖蓝与玫粉区分两款角色。",output:"蓝、粉两款赛事吉祥物角色设计",theme:"pool"},
-    {key:"liuli",tabId:"commission-liuli",panelId:"cm-panel-4",tab:"琉璃兽",year:"2026",category:"餐饮品牌 IP",title:"一席炉火",client:"南京琉璃兽餐饮管理有限责任公司",description:"我把烤肉店里的一顿饭写成六个角色的故事。趁热跑把火送到桌边，揣火团陪客人等位，雾靛领座替人拉开窗边的椅子。",output:"六款角色的故事、造型三视图与门店场景",theme:"hearth"},
-    {key:"yangliu",tabId:"cm-tab-0",panelId:"cm-panel-0",cue:"点选柳、燕，看角色设定。",tab:"杨柳春风",year:"2025.12",category:"校园吉祥物",title:"杨柳与燕妮",client:"济南绿城育华杨柳春风学校",description:"把柳叶、燕子的形态融进发饰和衣摆，让一对校园角色分别带出地域意象与书香气质。",output:"双角色设定、三视图与校园文创延展",theme:"willow"}
+    {tab:"杨柳春风",year:"2025.12",category:"校园吉祥物",title:"杨柳与燕妮",client:"济南绿城育华杨柳春风学校",description:"把柳叶、燕子的形态融进发饰和衣摆，让一对校园角色分别带出地域意象与书香气质。",output:"双角色设定、三视图与校园文创延展",theme:"willow"},
+    {tab:"KHS 海豹",year:"2025.09",category:"赛事吉祥物",title:"KHS 游泳海豹",client:"KHS 中外青少年游泳赛事",description:"两只斑点海豹戴上泳镜、抬起脚蹼，用同一个起步动作呼应青少年游泳赛。湖蓝与玫粉区分两款角色。",output:"蓝、粉两款赛事吉祥物角色设计",theme:"pool"},
+    {tab:"玉漱",year:"2026.09",category:"品牌 IP 提案",title:"玉漱 · 冠灵",client:"玉漱 IP 形象设计",description:"为品牌探索十套角色方向。「冠灵」选取不同时期的冠饰与衣纹，以统一的比例和轮廓，把汉、宋、明的造型串成系列。",output:"十套创意提案，图示为「冠灵」系列节选",theme:"porcelain"},
+    {tab:"捏捏乐",year:"2026.09",category:"解压玩具",title:"生肖捏捏乐",client:"十二生肖系列产品设计",description:"把十二生肖收进圆润的掌心体量。牛角、兔耳与猴尾保留各自的辨识度，短绒质感和收拢的轮廓让它们像在掌心里打盹。",output:"十二款生肖解压玩具造型设计",theme:"squeeze"},
+    {tab:"琉璃兽",year:"2026",category:"餐饮品牌 IP",title:"一席炉火",client:"南京琉璃兽餐饮管理有限责任公司",description:"我把烤肉店里的一顿饭写成六个角色的故事。趁热跑把火送到桌边，揣火团陪客人等位，雾靛领座替人拉开窗边的椅子。",output:"六款角色的故事、造型三视图与门店场景",theme:"hearth"}
   ];
   const originalWidths={"willow-boy":405,"willow-girl":470,"seal-blue-front":652,"seal-pink-front":653,han:575,song:575,ming:575};
   const img=(file,alt)=> {
@@ -43,7 +43,7 @@
     {page:"25",label:"领座",alt:"雾靛领座伸手指向窗边的空桌"}
   ];
   const pageSource = page => "boards/hearth-story/"+page+".webp";
-  const keys = projects.map(project=>project.key);
+  const keys = ["yangliu","khs","yushu","zodiac","liuli"];
   const crownPages = [6,8,9];
   const bookSources = page => `media/commission-small/hearth-${page}.webp 640w, boards/hearth-story/screen/${page}.webp 1152w, ${pageSource(page)} 1680w`;
   const bookSizes="(max-width:690px) calc(100vw - 36px), (max-width:950px) 56vw, min(60vw,1100px)";
@@ -122,6 +122,7 @@
       stage.closest(".cm-panel").querySelector(".cm-response").textContent="轻捏"+pairs[i].map(p=>p[1]).join("或")+"，看看手感。";
     }));
   }
+  const cues=["点选柳、燕，看角色设定。","点海豹，让它跃入泳道。","点选一张冠饰原稿。","按住生肖，松手回弹。"];
   function wireSoftPress(button,sheet) {
     let contact=null;
     const release=()=>{contact=null;sheet.classList.remove("cm-held")};
@@ -198,15 +199,16 @@
     if(!host){const works=document.getElementById("works");if(!works)return;host=document.createElement("section");host.id="journey";works.before(host)}
     if(host.hasAttribute("data-commissions"))return;
     host.dataset.commissions="";host.setAttribute("aria-labelledby","cm-title");
-    const art={willow,pool,porcelain,squeeze,hearth};
+    const art=[willow,pool,porcelain,squeeze,hearth];
+    const tabIds=["cm-tab-0","commission-khs","cm-tab-2","commission-squeeze","commission-liuli"];
     host.innerHTML=`<div class="cm-shell"><header class="cm-head"><div><p class="cm-eyeline" lang="en">Selected commissions</p><h2 id="cm-title">委托设计经历</h2></div>
-      <div class="cm-tabs" role="tablist" aria-label="选择委托案例">${projects.map(p=>`<button id="${p.tabId}" type="button" role="tab" aria-controls="${p.panelId}">${p.tab}</button>`).join("")}</div></header>
-      <div class="cm-panels">${projects.map(p=>`<section id="${p.panelId}" data-theme="${p.theme}" class="cm-panel" tabindex="0" role="tabpanel" aria-labelledby="${p.tabId}" hidden><div class="cm-copy">
+      <div class="cm-tabs" role="tablist" aria-label="选择委托案例">${projects.map((p,i)=>`<button id="${tabIds[i]}" type="button" role="tab" aria-controls="cm-panel-${i}">${p.tab}</button>`).join("")}</div></header>
+      <div class="cm-panels">${projects.map((p,i)=>`<section id="cm-panel-${i}" data-theme="${p.theme}" class="cm-panel" tabindex="0" role="tabpanel" aria-labelledby="${tabIds[i]}" hidden><div class="cm-copy">
         <p class="cm-meta"><time datetime="${p.year.replace(".","-")}">${p.year}</time><span>${p.category}</span></p><h3>${p.title}</h3>
         <p class="cm-client">${p.client}</p><p class="cm-description">${p.description}</p>
         <dl><dt>交付内容</dt><dd>${p.output}</dd></dl>
-        <div class="cm-actions">${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集</a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案</a>':""}<button type="button" class="cm-share" data-share-view="commission">分享此委托</button></div></div>
-        <div class="cm-sample">${art[p.theme]}${p.cue?`<p class="cm-response" role="status" aria-live="polite">${p.cue}</p>`:""}</div></section>`).join("")}</div></div>`;
+        <div class="cm-actions">${p.theme==="hearth"?'<a class="cm-book-link" href="boards.html#hearth-story">翻阅完整故事集 <span aria-hidden="true">↗</span></a>':p.theme==="porcelain"?'<a class="cm-book-link" href="boards.html#yushu-ip">翻阅玉漱提案 <span aria-hidden="true">↗</span></a>':""}<button type="button" class="cm-share" data-share-view="commission">分享此委托</button></div></div>
+        <div class="cm-sample">${art[i]}${cues[i]?`<p class="cm-response" role="status" aria-live="polite">${cues[i]}</p>`:""}</div></section>`).join("")}</div></div>`;
     const buttons=[...host.querySelectorAll('[role="tab"]')],panels=[...host.querySelectorAll('[role="tabpanel"]')];
     wirePairs(host);
     const reduced=matchMedia("(prefers-reduced-motion:reduce)");
@@ -302,8 +304,7 @@
         addr.searchParams.delete("commission");addr.searchParams.delete("plate");
         history.replaceState(history.state,"",addr);
       }
-      const anchor=location.hash.slice(1);
-      const index=projects.findIndex(project=>project.tabId===anchor||project.panelId===anchor);
+      const index=tabIds.indexOf(location.hash.slice(1));
       if(index<0)return false;
       show(index);
       requestAnimationFrame(()=>host.scrollIntoView({block:"start",behavior:"instant"}));
@@ -314,7 +315,7 @@
       if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
       const selected=panels[active].querySelector('.cm-book-pages [aria-pressed="true"],.cm-prints [aria-pressed="true"]');
       const picks=[...panels[active].querySelectorAll(".cm-book-pages button,.cm-prints .cm-activate")];
-      history.replaceState({...history.state,commissionReturn:{key:keys[active],pick:picks.indexOf(selected),top:link.getBoundingClientRect().top}},"");
+      history.replaceState({...history.state,commissionReturn:{tab:active,pick:picks.indexOf(selected),top:link.getBoundingClientRect().top}},"");
     });
     const back=performance.getEntriesByType("navigation")[0]?.type==="back_forward"&&history.state?.commissionReturn;
     const explicit=location.hash==="#journey"&&keys.includes(new URL(location.href).searchParams.get("commission"));
@@ -327,14 +328,11 @@
       const top=rect.top<innerHeight&&rect.bottom>0?Math.round(rect.top):null;
       try{sessionStorage.setItem(positionKey,JSON.stringify({href:location.href,top}))}catch{}
     });
-    // Older history entries stored the former tab index. Only these two cases link to a book.
-    const returnKey=back && (back.key || ({2:"yushu",4:"liuli"})[back.tab]);
-    const returnIndex=keys.indexOf(returnKey);
-    if(returnKey==="yushu"||returnKey==="liuli"){
-      show(returnIndex,false,false);
-      load(returnIndex);
-      panels[returnIndex].querySelectorAll(".cm-book-pages button,.cm-prints .cm-activate")[back.pick]?.click();
-      const link=panels[returnIndex].querySelector(".cm-book-link");
+    if(back&&[2,4].includes(back.tab)){
+      show(back.tab,false,false);
+      load(back.tab);
+      panels[back.tab].querySelectorAll(".cm-book-pages button,.cm-prints .cm-activate")[back.pick]?.click();
+      const link=panels[back.tab].querySelector(".cm-book-link");
       window.addEventListener("pageshow",()=>requestAnimationFrame(()=>{
         const top=Number.isFinite(back.top)?Math.max(0,Math.min(innerHeight-44,back.top)):0;
         window.scrollBy({top:link.getBoundingClientRect().top-top,behavior:"instant"});
